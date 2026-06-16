@@ -2395,7 +2395,8 @@ SlotsToOmit: parent prototype text text:.
          'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          step = ( |
-             newSize.
+             newCols.
+             newRows.
              s.
             | 
             s: tmuxSession publicState.
@@ -2409,10 +2410,10 @@ SlotsToOmit: parent prototype text text:.
               ifFalse: [tmuxCursorPositionOld: tmuxCursorPosition.
                         text moveInsertionPointTo: tmuxCursorPosition.
                         changed].
-            newSize: text columnsInView @ text linesInView.
-            newSize = tmuxSizeOld
-              ifFalse: [tmuxSizeOld: newSize.
-                        tmuxSession resize: newSize].
+            newCols: text columnsInView.
+            newRows: text linesInView.
+            (((newCols - tmuxSession rawContents width) absoluteValue > 8) || [(newRows - tmuxSession rawContentsView) absoluteValue > 8])
+              ifTrue: [tmuxSession resize: newCols @ newRows].
             self).
         } | ) 
 
