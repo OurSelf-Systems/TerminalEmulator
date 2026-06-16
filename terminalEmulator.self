@@ -214,6 +214,16 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
+         'Category: strings\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         viewStringFrom: top = ( |
+             t.
+            | 
+            t: (top max: 0) min: rawContents size.
+            (rawContents copyFrom: t UpTo: rawContents size) joinUsing: '\n').
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
          'Category: size\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          width = ( |
@@ -1429,11 +1439,13 @@ implemented.\x7fModuleInfo: Creator: globals terminalEmulator session parent sta
         
          updateBuffer = ( |
              s.
+             top.
             | 
-            render: connection readIfFail: ''. 
+            render: connection readIfFail: ''.
+            top: (rawContents height - rawContentsView) max: 0.
             s: publicStatePrototype copy.
-            s contents: rawContents asString.
-            s cursorPosition: cursorPosition.
+            s contents: (rawContents viewStringFrom: top).
+            s cursorPosition: cursorPosition x @ ((cursorPosition y - top) max: 0).
             publicState: s.
             self).
         } | ) 
@@ -1944,7 +1956,7 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: assertions\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         passCount <- 43.
+         passCount <- 46.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
@@ -1988,7 +2000,7 @@ SlotsToOmit: parent prototype.
             testLineFeed. testTab. testBackspace. testAutowrap. testBell.
             testEraseInLine. testEraseInDisplay.
             testCursorUpDown. testDECPrivateModeNoGarbage. testInsertEscape. testInsertEnter.
-            testDeleteCharacters. testBrokerCommand. testResize.
+            testDeleteCharacters. testBrokerCommand. testResize. testViewString.
             self).
         } | ) 
 
@@ -2272,6 +2284,25 @@ SlotsToOmit: parent prototype.
             check: s cursorPosition Is: 8 @ 0 Named: 'tab: to next 8-col stop'.
             s render: (ch: 9).
             check: s cursorPosition Is: 16 @ 0 Named: 'tab: to following stop'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         testViewString = ( |
+             b.
+             v.
+            | 
+            b: terminalEmulator buffer copy.
+            b size: 4 @ 3.
+            b at: 0 @ 0 Put: 'A' IfOutside: [].
+            b at: 0 @ 1 Put: 'B' IfOutside: [].
+            b at: 0 @ 2 Put: 'C' IfOutside: [].
+            v: b viewStringFrom: 1.
+            check: (v includesSubstring: 'B') Named: 'viewString: includes first visible row'.
+            check: (v includesSubstring: 'C') Named: 'viewString: includes last row'.
+            check: (v includesSubstring: 'A') not Named: 'viewString: excludes rows above the view'.
             self).
         } | ) 
 
