@@ -687,11 +687,8 @@ SlotsToOmit: parent prototype.
          cursorPositionInView: pt = ( |
              topOfScreen.
             | 
-            "rawContents height is number of lines in buffer (inlcuding history)
-             rawContentsView is the number of lines in view, assuming bottom of view is bottom of rawContents.
-            "
-            topOfScreen: rawContents height - rawContentsView.
-            cursorPosition: pt x @ (topOfScreen + pt y). 
+            topOfScreen: (rawContents height - rawContentsView) max: 0.
+            cursorPosition: pt x @ (topOfScreen + pt y).
             self).
         } | ) 
 
@@ -1137,7 +1134,7 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
               pendingWrap: false.
               cursorPosition: 0 @ cursorPosition y succ.
               addNewLinesIfNeeded ].
-            rawContents at: cursorPosition Put: pc IfOutside: [error value].
+            rawContents at: cursorPosition Put: pc IfOutside: [^ self].
             cursorPosition x >= (rawContents width - 1)
               ifTrue: [pendingWrap: true]
                False: [cursorPosition: cursorPosition x succ @ cursorPosition y].
@@ -1175,6 +1172,10 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
             ((aSize x > 0) && [aSize y > 0]) ifFalse: [^ self].
             rawContents width: aSize x.
             rawContentsView: aSize y.
+            "the buffer must be at least as tall as the view"
+            rawContents height < aSize y ifTrue: [rawContents height: aSize y].
+            "keep the cursor inside the new bounds"
+            cursorPosition: (cursorPosition x min: aSize x - 1) @ (cursorPosition y min: (rawContents height - 1)).
             connection write: (255 asCharacter asString), aSize y printString, ' ', aSize x printString, (10 asCharacter asString)
                        IfFail: [].
             self).
@@ -1995,7 +1996,7 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: assertions\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         passCount <- 50.
+         passCount <- 54.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
@@ -2039,7 +2040,7 @@ SlotsToOmit: parent prototype.
             testLineFeed. testTab. testBackspace. testAutowrap. testBell.
             testEraseInLine. testEraseInDisplay.
             testCursorUpDown. testDECPrivateModeNoGarbage. testInsertEscape. testInsertEnter.
-            testDeleteCharacters. testBrokerCommand. testResize. testViewString.
+            testDeleteCharacters. testBrokerCommand. testResize. testResizeEdges. testViewString.
             testHorizontalVerticalPosition. testDeferredWrap.
             self).
         } | ) 
@@ -2341,6 +2342,29 @@ SlotsToOmit: parent prototype.
             check: s rawContents width Is: 100 Named: 'resize: sets buffer width'.
             check: ((s connection recorded at: 0) asByte) Is: 255 Named: 'resize: sends 0xFF marker'.
             check: (s connection recorded includesSubstring: '30 100') Named: 'resize: sends rows then cols'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         testResizeEdges = ( |
+             s.
+            | 
+            s: newSession.
+            s connection: mockConn copy.
+            "shrinking the width clamps the cursor inside the new bounds"
+            s cursorPosition: 70 @ 5.
+            s resize: 40 @ 25.
+            check: s cursorPosition Is: 39 @ 5 Named: 'resize shrink clamps cursor into new width'.
+            "writing at the clamped right edge defers the wrap, no out-of-bounds crash"
+            s render: (ch: 65).
+            check: s cursorPosition Is: 39 @ 5 Named: 'write at shrunk edge defers wrap without error'.
+            "growing the view taller than the buffer grows the buffer and homes cleanly"
+            s resize: 40 @ 60.
+            check: s rawContents height Is: 60 Named: 'resize grows buffer to view height'.
+            s renderCursorPosition: 1 @ 1.
+            check: s cursorPosition Is: 0 @ 0 Named: 'home after view-grow stays on screen, not above top'.
             self).
         } | ) 
 
