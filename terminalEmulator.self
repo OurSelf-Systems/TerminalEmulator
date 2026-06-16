@@ -473,6 +473,12 @@ SlotsToOmit: parent prototype.
          preferredShellInvocation <- '/usr/bin/env bash -i -'.
         } | ) 
 
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'preferences' -> () From: ( | {
+         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         ptyBroker <- '/Users/russellallen/GitHub/TerminalEmulator/ptybroker.py'.
+        } | ) 
+
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> () From: ( | {
          'Category: prototypes\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
@@ -1127,8 +1133,13 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
          'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         resize: pt = ( |
+         resize: aSize = ( |
             | 
+            ((aSize x > 0) && [aSize y > 0]) ifFalse: [^ self].
+            rawContents width: aSize x.
+            rawContentsView: aSize y.
+            connection write: (255 asCharacter asString), aSize y printString, ' ', aSize x printString, (10 asCharacter asString)
+                       IfFail: [].
             self).
         } | ) 
 
@@ -1489,6 +1500,14 @@ implemented.\x7fModuleInfo: Creator: globals terminalEmulator session parent sta
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
+         'Category: commands\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         brokerOnShell: preferredShell = ( |
+            | 
+            'python3 ', terminalEmulator preferences ptyBroker, ' ', port asString, ' 25 80 ', preferredShell).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
          'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          close = ( |
@@ -1522,8 +1541,7 @@ implemented.\x7fModuleInfo: Creator: globals terminalEmulator session parent sta
         
          openOnShell: preferredShell = ( |
             | 
-            run: asDaemon: socatOnShell: preferredShell.
-            "Time for socat to start listening"
+            run: brokerOnShell: preferredShell.
             process this sleep: 100.
             openSocketIfFail: [process this sleep: 1000. openSocketIfFail: [|:e| error: e]].
             self).
@@ -1608,16 +1626,6 @@ implemented.\x7fModuleInfo: Creator: globals terminalEmulator session parent sta
         
          runBackground: s = ( |
             | os command: s,  ' &'. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
-         'Category: commands\x7fComment: Build the socat command. Uses SYSTEM (not EXEC) so stty can give the pty an 80x25 winsize before the shell starts - socat sets none, so apps would otherwise see 0x0 from TIOCGWINSZ. exec then replaces the wrapper, no extra process. Size matches the session initialSize.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         socatOnShell: preferredShell = ( |
-            | 
-            'socat TCP4-LISTEN:', port asString,
-            ' SYSTEM:"stty rows 25 cols 80; exec ', preferredShell,
-            '",pty,stderr,setsid,setpgid,sigint,sane,ctty').
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
@@ -1936,7 +1944,7 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: assertions\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         passCount <- 40.
+         passCount <- 43.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
@@ -1980,7 +1988,7 @@ SlotsToOmit: parent prototype.
             testLineFeed. testTab. testBackspace. testAutowrap. testBell.
             testEraseInLine. testEraseInDisplay.
             testCursorUpDown. testDECPrivateModeNoGarbage. testInsertEscape. testInsertEnter.
-            testDeleteCharacters. testSocatSetsWinsize.
+            testDeleteCharacters. testBrokerCommand. testResize.
             self).
         } | ) 
 
@@ -2033,6 +2041,18 @@ SlotsToOmit: parent prototype.
             s render: (ch: 7).
             check: s cursorPosition Is: 1 @ 0 Named: 'bell: no cursor movement'.
             check: (trimRight: (rowOf: s At: 0)) Is: 'a' Named: 'bell: produces no output'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         testBrokerCommand = ( |
+             cmd.
+            | 
+            cmd: terminalEmulator shellConnection copy brokerOnShell: 'SHELL'.
+            check: (cmd includesSubstring: 'ptybroker.py') Named: 'launch uses the python pty broker'.
+            check: (cmd includesSubstring: '25 80 SHELL') Named: 'broker command passes initial size and shell'.
             self).
         } | ) 
 
@@ -2228,12 +2248,16 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         testSocatSetsWinsize = ( |
-             cmd.
+         testResize = ( |
+             s.
             | 
-            cmd: terminalEmulator shellConnection copy socatOnShell: 'SHELL'.
-            check: (cmd includesSubstring: 'stty rows 25 cols 80') Named: 'socat command sets pty winsize via stty'.
-            check: (cmd includesSubstring: 'exec SHELL') Named: 'socat command execs the shell after stty'.
+            s: newInsertSession.
+            s rawContents: terminalEmulator buffer copy.
+            s rawContents size: 80 @ 25.
+            s resize: 100 @ 30.
+            check: s rawContents width Is: 100 Named: 'resize: sets buffer width'.
+            check: ((s connection recorded at: 0) asByte) Is: 255 Named: 'resize: sends 0xFF marker'.
+            check: (s connection recorded includesSubstring: '30 100') Named: 'resize: sends rows then cols'.
             self).
         } | ) 
 
@@ -2371,20 +2395,24 @@ SlotsToOmit: parent prototype text text:.
          'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          step = ( |
+             newSize.
              s.
             | 
             s: tmuxSession publicState.
             tmuxContents: s contents.
             tmuxCursorPosition: s cursorPosition.
-            tmuxContents = tmuxContentsOld 
-              ifFalse: [tmuxContentsOld: tmuxContents. 
+            tmuxContents = tmuxContentsOld
+              ifFalse: [tmuxContentsOld: tmuxContents.
                         text setText: tmuxContents.
-                        changed]. 
+                        changed].
             tmuxCursorPosition = tmuxCursorPositionOld
               ifFalse: [tmuxCursorPositionOld: tmuxCursorPosition.
                         text moveInsertionPointTo: tmuxCursorPosition.
                         changed].
-            tmuxSession setViewHeight: text linesInView.
+            newSize: text columnsInView @ text linesInView.
+            newSize = tmuxSizeOld
+              ifFalse: [tmuxSizeOld: newSize.
+                        tmuxSession resize: newSize].
             self).
         } | ) 
 
@@ -2429,6 +2457,12 @@ SlotsToOmit: parent prototype text text:.
          'Category: Tmux State\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (terminalEmulator session)'
         
          tmuxSession <- bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> ().
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> () From: ( | {
+         'Category: Tmux State\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         tmuxSizeOld <- 0.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> () From: ( | {
