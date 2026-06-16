@@ -1611,10 +1611,13 @@ implemented.\x7fModuleInfo: Creator: globals terminalEmulator session parent sta
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
-         'Category: commands\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: commands\x7fComment: Build the socat command. Uses SYSTEM (not EXEC) so stty can give the pty an 80x25 winsize before the shell starts - socat sets none, so apps would otherwise see 0x0 from TIOCGWINSZ. exec then replaces the wrapper, no extra process. Size matches the session initialSize.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          socatOnShell: preferredShell = ( |
-            | 'socat TCP4-LISTEN:', port asString, ' EXEC:"', preferredShell, '",pty,stderr,setsid,setpgid,sigint,sane,ctty').
+            | 
+            'socat TCP4-LISTEN:', port asString,
+            ' SYSTEM:"stty rows 25 cols 80; exec ', preferredShell,
+            '",pty,stderr,setsid,setpgid,sigint,sane,ctty').
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
@@ -1933,7 +1936,7 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: assertions\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         passCount <- 38.
+         passCount <- 40.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
@@ -1977,7 +1980,7 @@ SlotsToOmit: parent prototype.
             testLineFeed. testTab. testBackspace. testAutowrap. testBell.
             testEraseInLine. testEraseInDisplay.
             testCursorUpDown. testDECPrivateModeNoGarbage. testInsertEscape. testInsertEnter.
-            testDeleteCharacters.
+            testDeleteCharacters. testSocatSetsWinsize.
             self).
         } | ) 
 
@@ -2219,6 +2222,18 @@ SlotsToOmit: parent prototype.
             s render: 'Hello'.
             check: (trimRight: (rowOf: s At: 0)) Is: 'Hello' Named: 'printable: text lands in row 0'.
             check: s cursorPosition Is: 5 @ 0 Named: 'printable: cursor advances'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         testSocatSetsWinsize = ( |
+             cmd.
+            | 
+            cmd: terminalEmulator shellConnection copy socatOnShell: 'SHELL'.
+            check: (cmd includesSubstring: 'stty rows 25 cols 80') Named: 'socat command sets pty winsize via stty'.
+            check: (cmd includesSubstring: 'exec SHELL') Named: 'socat command execs the shell after stty'.
             self).
         } | ) 
 
