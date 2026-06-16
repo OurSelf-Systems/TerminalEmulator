@@ -51,7 +51,11 @@ def main():
 
     pid, master_fd = pty.fork()
     if pid == 0:
-        # child: the pty slave is fds 0/1/2; set the size then become the shell
+        # child: the pty slave is fds 0/1/2; set the size then become the shell.
+        # TERM=ansi matches what this emulator implements (cursor addressing,
+        # erase, no colour/alt-screen/scroll-region) so TUIs like top use only
+        # sequences we handle instead of the inherited terminal's richer set.
+        os.environ['TERM'] = 'ansi'
         try:
             set_winsize(0, rows, cols)
         except Exception:

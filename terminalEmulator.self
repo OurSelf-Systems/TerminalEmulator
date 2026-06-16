@@ -676,7 +676,9 @@ SlotsToOmit: parent prototype.
          cursorPosition: p = ( |
             | 
             p y < 0 ifTrue: [error: 'Cursor Above Top of Screen'].
-            rawCursorPosition: p. self).
+            pendingWrap: false.
+            rawCursorPosition: p.
+            self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
@@ -1080,6 +1082,15 @@ Erase parts of the line\x7fModuleInfo: Module: terminalEmulator InitialContents:
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: rendering\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         renderHorizontalPosition: n = ( |
+            | 
+            cursorPosition: ((n ifNil: 1) - 1) @ cursorPosition y.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
          'Category: rendering\x7fComment: HT - Horizontal Tabulation
 Move the cursor to the next character tab stop.
 (Tabstops hardwired at 8 spaces)\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
@@ -1120,9 +1131,16 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
          renderPrintable: c = ( |
              pc.
             | 
-            pc: c isPrintable ifTrue: [c] False: [^ ('\\x', c asByte hexPrintString) do: [|:x| renderPrintable: x]].
-            rawContents at: cursorPosition Put: pc IfOutside: [error value]. 
-            cursorNext.
+            pc: c isPrintable ifTrue: [c]
+                 False: [^ ((92 asCharacter asString), 'x', c asByte hexPrintString) do: [|:x| renderPrintable: x]].
+            pendingWrap ifTrue: [
+              pendingWrap: false.
+              cursorPosition: 0 @ cursorPosition y succ.
+              addNewLinesIfNeeded ].
+            rawContents at: cursorPosition Put: pc IfOutside: [error value].
+            cursorPosition x >= (rawContents width - 1)
+              ifTrue: [pendingWrap: true]
+               False: [cursorPosition: cursorPosition x succ @ cursorPosition y].
             self).
         } | ) 
 
@@ -1138,6 +1156,15 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
         
          renderSGR: n = ( |
             | self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: rendering\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         renderVerticalPosition: n = ( |
+            | 
+            cursorPositionInView: cursorPosition x @ ((n ifNil: 1) - 1).
+            self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
@@ -1209,7 +1236,10 @@ implemented.\x7fModuleInfo: Creator: globals terminalEmulator session parent sta
              n.
             | 
             buffer peek isDigit ifTrue: [n: accumulate: buffer].
-            buffer peek asByte = 16r3B ";" ifTrue: [buffer get. m: accumulate: buffer].
+            [buffer peek asByte = 16r3B] whileTrue: [
+              buffer get.
+              m isNil ifTrue: [m: accumulate: buffer]
+                       False: [accumulate: buffer]].
              match: buffer peek
             X00_1A: [                renderer renderPrintable: buffer get.            ground]
                X1B: [    buffer get.                                                  escape]
@@ -1226,14 +1256,17 @@ implemented.\x7fModuleInfo: Creator: globals terminalEmulator session parent sta
                                    False: [ renderer renderPrintable: c.                        ground]]]
                X43: ["C" buffer get. renderer renderCursorForward: (n ifNil: 1).      ground]
                X44: ["D" buffer get. renderer  renderCursorBack: (n ifNil: 1).        ground]
-            X45_47: [                renderer renderPrintable: buffer get.            ground]
+            X45_47: [| c | c: buffer get.
+                         (c asByte = 16r47) ifTrue: [ renderer renderHorizontalPosition: (n ifNil: 1). ground]
+                          False: [ renderer renderPrintable: c.                       ground]]
                X48: ["H" buffer get. renderer renderCursorPosition: (m ifNil: 1) @ (n ifNil: 1).  ground]
                X49: [                renderer renderPrintable: buffer get.            ground]
                X4A: ["J" buffer get. renderer renderEraseInDisplay: (n ifNil: 0).     ground]
                X4B: ["K" buffer get. renderer renderEraseInLine: (n ifNil: 0).        ground]
             X4C_6C: [| c | c: buffer get.
                          (c asByte = 16r50) ifTrue: [ renderer renderDeleteCharacters: (n ifNil: 1). ground]
-                          False: [ renderer renderPrintable: c.                       ground]]
+                          False: [(c asByte = 16r64) ifTrue: [ renderer renderVerticalPosition: (n ifNil: 1). ground]
+                                   False: [ renderer renderPrintable: c.              ground]]]
                X6D: ["m" buffer get. renderer renderSGR: n.                           ground]
             X6E_FF: [                renderer renderPrintable: buffer get.            ground]).
         } | ) 
@@ -1429,8 +1462,8 @@ implemented.\x7fModuleInfo: Creator: globals terminalEmulator session parent sta
             | 
             t: (rawContents height - rawContentsView - maxHistory) max: 0.
             rawContents trimTop: t.
-            "Cursor position can't be scrolled off top of buffer"
-            cursorPosition: cursorPosition x @ ((cursorPosition y - t) max: 0).
+            "Adjust cursor for the trim without clearing a pending wrap (this is not a cursor move)"
+            rawCursorPosition: cursorPosition x @ ((cursorPosition y - t) max: 0).
             self).
         } | ) 
 
@@ -1448,6 +1481,12 @@ implemented.\x7fModuleInfo: Creator: globals terminalEmulator session parent sta
             s cursorPosition: cursorPosition x @ ((cursorPosition y - top) max: 0).
             publicState: s.
             self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: internal state\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         pendingWrap <- bootstrap stub -> 'globals' -> 'false' -> ().
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
@@ -1956,7 +1995,7 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: assertions\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         passCount <- 46.
+         passCount <- 50.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
@@ -2001,6 +2040,7 @@ SlotsToOmit: parent prototype.
             testEraseInLine. testEraseInDisplay.
             testCursorUpDown. testDECPrivateModeNoGarbage. testInsertEscape. testInsertEnter.
             testDeleteCharacters. testBrokerCommand. testResize. testViewString.
+            testHorizontalVerticalPosition. testDeferredWrap.
             self).
         } | ) 
 
@@ -2021,9 +2061,9 @@ SlotsToOmit: parent prototype.
             | 
             s: newSession.
             s render: ('' padOnRight: 80).
-            check: s cursorPosition Is: 0 @ 1 Named: 'autowrap: cursor wraps after width'.
+            check: s cursorPosition Is: 79 @ 0 Named: 'autowrap: deferred wrap holds at last column'.
             s render: 'AB'.
-            check: (s rawContents charAt: 0 @ 1 IfOutside: ['?']) Is: 'A' Named: 'autowrap: text continues on next row'.
+            check: (s rawContents charAt: 0 @ 1 IfOutside: ['?']) Is: 'A' Named: 'autowrap: next char wraps to row 1'.
             check: s cursorPosition Is: 2 @ 1 Named: 'autowrap: cursor past wrapped text'.
             self).
         } | ) 
@@ -2148,6 +2188,22 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
+         testDeferredWrap = ( |
+             s.
+            | 
+            s: newSession.
+            s render: (csi: '25;1H').
+            s render: ('' padOnRight: 80).
+            check: s rawContents height Is: 25 Named: 'deferred wrap: filling the last row does not grow the buffer'.
+            s render: (csi: '1;1H').
+            s render: 'X'.
+            check: s rawContents height Is: 25 Named: 'deferred wrap: a move after the fill keeps the buffer fixed'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
          testDeleteCharacters = ( |
              bs.
              esc.
@@ -2199,6 +2255,21 @@ SlotsToOmit: parent prototype.
             s render: 'ABCDEFGH'. s render: (csi: '1;5H'). s render: (csi: '2K').
             check: (trimRight: (rowOf: s At: 0)) Is: ''
               Named: 'EL2: erase whole line'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         testHorizontalVerticalPosition = ( |
+             s.
+            | 
+            s: newSession.
+            s render: (csi: '5;5H').
+            s render: (csi: '10G').
+            check: s cursorPosition Is: 9 @ 4 Named: 'CHA: ESC[10G sets the column'.
+            s render: (csi: '8d').
+            check: s cursorPosition Is: 9 @ 7 Named: 'VPA: ESC[8d sets the row'.
             self).
         } | ) 
 
