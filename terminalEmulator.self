@@ -766,6 +766,12 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: terminal state\x7fComment: True once my session has been disconnected.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         closed <- bootstrap stub -> 'globals' -> 'false' -> ().
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
          'Category: mouse state\x7fComment: What a mouse drag is doing: 0 nothing, 1 selecting text, 2 resizing.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          dragMode <- 0.
@@ -781,6 +787,18 @@ SlotsToOmit: parent prototype.
          'Category: terminal state\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          keyHandler.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: terminal state\x7fComment: When I was last stepped, in milliseconds.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         lastStepMs <- 0.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: terminal state\x7fComment: The title last shown in my window.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         lastTitle <- ''.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
@@ -811,6 +829,7 @@ SlotsToOmit: parent prototype.
              y0 <- 0.
              y1.
             |
+            ensureStepping.
             aCanvas fillRectangle: baseBounds Color: terminalEmulator preferences background.
             st: shown.
             st ifNil: [^ self].
@@ -953,6 +972,8 @@ SlotsToOmit: parent prototype.
             m shown: s publicState.
             m keyHandler: ((terminalEmulator keyHandler copy session: s) morph: m).
             m isConnected: false.
+            m closed: false.
+            m lastTitle: ''.
             m color: terminalEmulator preferences background.
             m beRigid.
             m fitToGrid.
@@ -1025,6 +1046,7 @@ SlotsToOmit: parent prototype.
             (isConnected && [isInWorld]) ifTrue: [stopGettingStepped].
             session disconnect.
             isConnected: false.
+            closed: true.
             self).
         } | ) 
 
@@ -1128,6 +1150,22 @@ SlotsToOmit: parent prototype.
               ch: row at: x.
               ' ' = ch ifFalse: [
                 c text: ch At: (margin + (x * cellWidth)) @ base FontSpec: f Color: p]].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: connecting\x7fComment: Called whenever I am drawn. The world stops stepping a morph that leaves it, as I do while my window is collapsed or before I am first dropped, so start again if the steps have stopped.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         ensureStepping = ( |
+             now.
+            |
+            closed ifTrue: [^ self].
+            isInWorld ifFalse: [^ self].
+            isConnected ifFalse: [^ connect].
+            now: time current msec.
+            (now - lastStepMs) absoluteValue > 1000 ifTrue: [
+              lastStepMs: now.
+              startGettingStepped].
             self).
         } | ) 
 
@@ -1479,13 +1517,17 @@ SlotsToOmit: parent prototype.
              old.
              st.
             |
+            lastStepMs: time current msec.
             st: session publicState.
             (st _Eq: shown) ifTrue: [^ self].
             old: shown.
             shown: st.
             updateSliderFor: st.
-            titleTarget ifNotNil: [
-              st title isEmpty not && [st title != titleTarget windowLabel] ifTrue: [titleTarget windowLabel: st title]].
+            st title = lastTitle ifFalse: [
+              lastTitle: st title.
+              ownersWithRole: terminalEmulator terminalMorph shellRole
+                          Do: [|:t| t setWindowLabel]
+                    IfAbsent: [self]].
             (0 = dragMode) && [hasSelection && [selectedText != selSnapshot]] ifTrue: [
               selEnd: nil.
               ^ changed].
@@ -1578,12 +1620,6 @@ SlotsToOmit: parent prototype.
          'Category: terminal state\x7fComment: The sliderMorph that is my scroll bar, or nil.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          slider.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
-         'Category: terminal state\x7fComment: The window morph whose label shows the title the program sets, or nil.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         titleTarget.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> () From: ( | {
@@ -3615,11 +3651,11 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
          terminalMorph = bootstrap define: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> () ToBe: bootstrap addSlotsTo: (
              bootstrap remove: 'parent' From:
              bootstrap remove: 'prototype' From:
-             globals windowMorph copyRemoveAllMorphs ) From: bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> () From: ( |
+             globals columnMorph copyRemoveAllMorphs ) From: bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> () From: ( |
              {} = 'ModuleInfo: Creator: globals terminalEmulator terminalMorph.
 
 CopyDowns:
-globals windowMorph. copyRemoveAllMorphs 
+globals columnMorph. copyRemoveAllMorphs 
 SlotsToOmit: parent prototype.
 
 \x7fIsComplete: '.
@@ -3633,13 +3669,6 @@ SlotsToOmit: parent prototype.
              {} = 'ModuleInfo: Creator: globals terminalEmulator terminalMorph parent.
 '.
             | ) .
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         animatedDelete = ( |
-            | disconnect. resend.animatedDelete).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
@@ -3658,21 +3687,12 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
-         'Category: collapsing\x7fComment: A collapsed window has no screen to draw, so the screen stops being stepped.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         collapse: evt = ( |
-            |
-            (textPane isConnected && [textPane isInWorld]) ifTrue: [textPane stopGettingStepped].
-            resend.collapse: evt).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
          'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          contributeToBackgroundMenu: m = ( |
-            | 
-            m addButton: ( (ui2Button copy scriptBlock: [event sourceHand attach: terminalEmulator terminalMorph copy]) 
-                                                 label: 'New Unix Terminal' )
+            |
+            m addButton: ( (ui2Button copy scriptBlock: [event sourceHand attach: terminalEmulator terminalMorph copy inWindow])
+                                         label: 'New Unix Terminal' )
                 ToGroup: 'top').
         } | ) 
 
@@ -3685,30 +3705,25 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
-         'Category: copying\x7fComment: A window around a screen on a new shell, with a row of buttons above it and its scroll bar beside it.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: copying\x7fComment: The contents of a terminal window on a new shell. Send inWindow to the result to get the window.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          copyOnShell: preferredShell = ( |
-             content.
              m.
              row.
             |
             m: resend.copy.
-            "build the parts of a window: header, close button and the frame for the contents"
-            m initializePrototype.
+            m color: paint named: 'transparent'.
+            m borderWidth: 0.
             m textPane: terminalEmulator screenMorph copyOnNewSessionForShell: preferredShell.
-            m textPane titleTarget: m.
             row: rowMorph copyTransparent.
             row borderWidth: 0.
             row addMorphLast: m textPane.
             row addMorphLast: m textPane buildScrollBar.
             row beShrinkWrap.
-            content: columnMorph copyTransparent.
-            content borderWidth: 0.
-            content addMorphLast: m buildMenuBar.
-            content addMorphLast: row.
-            content beShrinkWrap.
-            m contentsMorph: content.
-            m windowLabel: defaultWindowLabel.
+            m addMorphLast: m buildMenuBar.
+            m addMorphLast: row.
+            m beShrinkWrap.
+            m addRole: shellRole.
             m).
         } | ) 
 
@@ -3726,15 +3741,23 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
-         'Category: collapsing\x7fComment: Show the screen again and catch up with what the shell did meanwhile.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: window\x7fComment: Put me in a ui2 window, whose close button will also end my shell, and return the window.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         expand: evt = ( |
+         inWindow = ( |
+             w.
             |
-            resend.expand: evt.
-            (textPane isConnected && [textPane isInWorld]) ifTrue: [
-              textPane startGettingStepped.
-              textPane changed].
-            self).
+            w: windowMorph copyWrapping: self.
+            w allMorphsDo: [|:b|
+              (b morphTypeName = ui2Button morphTypeName) && [b target _Eq: w] ifTrue: [
+                b scriptBlock: [
+                  target morphsWithRole: terminalEmulator terminalMorph shellRole
+                                     Do: [|:m| m disconnect] IfAbsent: [].
+                  "a collapsed window keeps its contents here"
+                  target frameHolderForCollapsed
+                         morphsWithRole: terminalEmulator terminalMorph shellRole
+                                     Do: [|:m| m disconnect] IfAbsent: [].
+                  target animatedDelete]]].
+            w).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
@@ -3747,14 +3770,6 @@ SlotsToOmit: parent prototype.
             b target: self.
             b script: 'target textPane session insert', k.
             b).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
-        
-         justDroppedInto: w Event: evt = ( |
-            | 
-            isInWorld ifTrue: [ textPane connect ]).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
@@ -3773,7 +3788,7 @@ SlotsToOmit: parent prototype.
             desktop isOpen ifFalse: [desktop open].
             desktop stop.
             m: copyOnShell: shell.
-            desktop add: m.
+            desktop add: m inWindow.
             m textPane connect.
             desktop go.
             m).
@@ -3786,18 +3801,46 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
-         'Comment: The title bar, close button, collapsing and inset frame all come from the ui2 window morph.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Comment: I am the contents of a terminal window: a row of buttons above a screen and its scroll bar. The window itself is a plain ui2 windowMorph, which I find, and which finds me, by role.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         parent* = bootstrap stub -> 'globals' -> 'windowMorph' -> 'parent' -> ().
+         parent* = bootstrap stub -> 'traits' -> 'columnMorph' -> ().
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
-         'Category: size\x7fComment: The Resize item of the morph menu: the terminal inside grows or shrinks by the same amount, to a whole number of cells.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: window\x7fComment: If I am in a windowMorph, make its label show the title the program has set.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         resizePoint: p = ( |
+         setWindowLabel = ( |
             |
-            textPane resizeBy: p - (globalBounds origin + globalBounds size).
+            nil = owner ifTrue: [^ self].
+            ownersWithRole: windowMorph windowRole
+                        Do: [|:w| w windowLabel: windowTitle]
+                  IfAbsent: [self].
             self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
+         'Category: roles\x7fComment: The role of a morph that holds a running shell. A window that is closing sends disconnect to the morphs in it with this role.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         shellRole = bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> 'shellRole' -> () From: ( |
+             {} = 'ModuleInfo: Creator: globals terminalEmulator terminalMorph parent shellRole.
+'.
+            | ) .
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> 'shellRole' -> () From: ( | {
+         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parent* = bootstrap stub -> 'traits' -> 'oddball' -> ().
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
+         'Category: window\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         windowTitle = ( |
+             t.
+            |
+            t: textPane session title.
+            t isEmpty ifTrue: [defaultWindowLabel] False: [t]).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> () From: ( | {
