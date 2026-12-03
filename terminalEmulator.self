@@ -625,6 +625,12 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: parser state\x7fComment: Which character set an ESC ( or ESC ) sequence is choosing.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         charsetTarget <- 0.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
          'Category: internal state\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (terminalEmulator shellConnection)'
         
          connection <- bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> ().
@@ -667,6 +673,18 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: modes\x7fComment: True when G0 is the DEC line drawing set.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         g0Graphics <- bootstrap stub -> 'globals' -> 'false' -> ().
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: modes\x7fComment: True when G1 is the DEC line drawing set.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         g1Graphics <- bootstrap stub -> 'globals' -> 'false' -> ().
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
          'Category: modes\x7fComment: IRM - printed characters push the rest of the row right\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          insertMode <- bootstrap stub -> 'globals' -> 'false' -> ().
@@ -694,6 +712,28 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: characters\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         asciiFor: cp = ( |
+            |
+            cp < 16rA0 ifTrue: [^ '?'].
+            cp <= 16rFF ifTrue: [^ latinTable at: cp - 16rA0].
+            (cp >= 16r2500) && [cp <= 16r257F] ifTrue: [^ boxTable at: cp - 16r2500].
+            (cp >= 16r2580) && [cp <= 16r259F] ifTrue: [^ '#'].
+            (cp >= 16r2010) && [cp <= 16r2015] ifTrue: [^ '-'].
+            (cp >= 16r2018) && [cp <= 16r201B] ifTrue: [^ '\''].
+            (cp >= 16r201C) && [cp <= 16r201F] ifTrue: [^ '"'].
+            (16r2022 = cp) || [(16r2219 = cp) || [(16r25CF = cp) || [(16r25A0 = cp) || [16r25AA = cp]]]] ifTrue: [^ '*'].
+            16r2026 = cp ifTrue: [^ '.'].
+            16r2212 = cp ifTrue: [^ '-'].
+            16r2190 = cp ifTrue: [^ '<'].
+            16r2191 = cp ifTrue: [^ '^'].
+            16r2192 = cp ifTrue: [^ '>'].
+            16r2193 = cp ifTrue: [^ 'v'].
+            '?').
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
          'Category: parsing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          beginCsi = ( |
@@ -704,6 +744,23 @@ SlotsToOmit: parent prototype.
             csiCurrent: nil.
             parseState: 2.
             self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: parsing\x7fComment: The first byte of a UTF-8 character.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         beginUtf8: b = ( |
+            |
+            (b >= 16rC2) && [b <= 16rDF] ifTrue: [utf8Need: 1. utf8Code: b && 31. ^ self].
+            (b >= 16rE0) && [b <= 16rEF] ifTrue: [utf8Need: 2. utf8Code: b && 15. ^ self].
+            (b >= 16rF0) && [b <= 16rF4] ifTrue: [utf8Need: 3. utf8Code: b && 7. ^ self].
+            renderPrintable: '?').
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: characters\x7fComment: Stand-ins for the box drawing characters 16r2500 to 16r257F\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         boxTable = '--||--||--||++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--||-|++++++++++++++++++++++++++++++++++-|-|-|-|-|-|'.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
@@ -901,6 +958,23 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: characters\x7fComment: The ASCII stand-in for a character of the DEC line drawing set.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         graphicsChar: c = ( |
+             b.
+            |
+            b: c asByte.
+            b < 95 ifTrue: [^ c].
+            graphicsTable at: b - 95).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: characters\x7fComment: Stand-ins for the DEC line drawing characters _ to ~\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         graphicsTable = ' *#    o+  +++++---__++++|<>*!L*'.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
          'Category: update loop\x7fComment: Background poll-render loop (forked by startUpdateLoop). The 20ms sleep yields the cooperative scheduler; readMin: 0 is non-blocking so without it this loop busy-spins.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          handleLoop = ( |
@@ -1086,6 +1160,40 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: characters\x7fComment: True for East Asian wide characters and emoji, which fill two cells.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         isWide: cp = ( |
+            |
+            cp < 16r1100 ifTrue: [^ false].
+            ((cp >= 16r1100) && [cp <= 16r115F]) ||
+            [((cp >= 16r2E80) && [cp <= 16rA4CF]) ||
+            [((cp >= 16rAC00) && [cp <= 16rD7A3]) ||
+            [((cp >= 16rF900) && [cp <= 16rFAFF]) ||
+            [((cp >= 16rFE30) && [cp <= 16rFE4F]) ||
+            [((cp >= 16rFF00) && [cp <= 16rFF60]) ||
+            [((cp >= 16rFFE0) && [cp <= 16rFFE6]) ||
+            [((cp >= 16r1F300) && [cp <= 16r1FAFF]) ||
+            [(cp >= 16r20000) && [cp <= 16r3FFFD]]]]]]]]]).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: characters\x7fComment: True for combining marks and other characters that fill no cell.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         isZeroWidth: cp = ( |
+            |
+            ((cp >= 16r300) && [cp <= 16r36F]) ||
+            [((cp >= 16r200B) && [cp <= 16r200F]) ||
+            [((cp >= 16rFE00) && [cp <= 16rFE0F]) ||
+            [(16r2060 = cp) || [16rFEFF = cp]]]]).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: characters\x7fComment: Stand-ins for the Latin-1 characters 16rA0 to 16rFF\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         latinTable = ' !cL$Y|S"Ca<--R-o+23\'uP*,1o>????AAAAAAACEEEEIIIIDNOOOOOxOUUUUYPsaaaaaaaceeeeiiiidnooooo/ouuuuypy'.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
          'Category: modes\x7fComment: Put the main screen back.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          leaveAltScreen = ( |
@@ -1174,6 +1282,8 @@ SlotsToOmit: parent prototype.
             27 = b ifTrue: [parseState: 1. ^ self].
              7 = b ifTrue: [^ renderBell].
             (11 = b) || [12 = b] ifTrue: [^ renderLineFeed].
+            14 = b ifTrue: [shiftOut: true. ^ self].
+            15 = b ifTrue: [shiftOut: false. ^ self].
             self).
         } | ) 
 
@@ -1217,7 +1327,7 @@ SlotsToOmit: parent prototype.
               stringEsc: false.
               parseState: 3.
               ^ self].
-            (b >= 32) && [b <= 47] ifTrue: [parseState: 4. ^ self].
+            (b >= 32) && [b <= 47] ifTrue: [charsetTarget: b. parseState: 4. ^ self].
             '7' = c ifTrue: [^ saveCursor].
             '8' = c ifTrue: [^ restoreCursor].
             'D' = c ifTrue: [^ index].
@@ -1233,19 +1343,23 @@ SlotsToOmit: parent prototype.
         
          parseGround: c Byte: b = ( |
             |
+            0 != utf8Need ifTrue: [^ parseUtf8: c Byte: b].
             b >= 32 ifTrue: [
-              b < 127 ifTrue: [^ renderPrintable: c].
-              ^ self].
+              b < 127 ifTrue: [^ printChar: c].
+              127 = b ifTrue: [^ self].
+              ^ beginUtf8: b].
             parseControl: b).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: parsing\x7fComment: The byte after ESC ( and friends.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: parsing\x7fComment: The byte after ESC ( and friends. ESC ( 0 and ESC ) 0 choose the DEC line drawing set for G0 and G1.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          parseSkip: c Byte: b = ( |
             |
             parseState: 0.
             b < 32 ifTrue: [^ parseControl: b].
+            40 = charsetTarget ifTrue: [g0Graphics: '0' = c].
+            41 = charsetTarget ifTrue: [g1Graphics: '0' = c].
             self).
         } | ) 
 
@@ -1261,6 +1375,44 @@ SlotsToOmit: parent prototype.
               ^ parseEscape: c Byte: b].
             27 = b ifTrue: [stringEsc: true. ^ self].
             (7 = b) || [(24 = b) || [26 = b]] ifTrue: [parseState: 0].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: parsing\x7fComment: A later byte of a UTF-8 character. Anything else ends the character early and is then handled as itself.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parseUtf8: c Byte: b = ( |
+            |
+            128 = (b && 192) ifFalse: [
+              utf8Need: 0.
+              renderPrintable: '?'.
+              ^ parseGround: c Byte: b].
+            utf8Code: (utf8Code * 64) + (b && 63).
+            utf8Need: utf8Need - 1.
+            0 = utf8Need ifTrue: [printCodePoint: utf8Code].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: characters\x7fComment: Print an ASCII character, drawn from the line drawing set if that is selected.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         printChar: c = ( |
+            |
+            (shiftOut ifTrue: [g1Graphics] False: [g0Graphics])
+              ifTrue: [renderPrintable: (graphicsChar: c)]
+               False: [renderPrintable: c]).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: characters\x7fComment: Print a Unicode character. The display shows only ASCII, so each character is replaced by a stand-in that fills the same number of cells.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         printCodePoint: cp = ( |
+             s.
+            |
+            (isZeroWidth: cp) ifTrue: [^ self].
+            s: asciiFor: cp.
+            renderPrintable: s.
+            (isWide: cp) ifTrue: [renderPrintable: s].
             self).
         } | ) 
 
@@ -1591,6 +1743,10 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
             insertMode: false.
             originMode: false.
             pendingWrap: false.
+            g0Graphics: false.
+            g1Graphics: false.
+            shiftOut: false.
+            utf8Need: 0.
             self).
         } | ) 
 
@@ -1869,6 +2025,12 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: modes\x7fComment: True after SO, when G1 rather than G0 is in use.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         shiftOut <- bootstrap stub -> 'globals' -> 'false' -> ().
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
          'Category: parser state\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          stringEsc <- bootstrap stub -> 'globals' -> 'false' -> ().
@@ -1878,6 +2040,18 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
          'Category: internal state\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (nil)'
         
          updateLoop.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: parser state\x7fComment: The code point of the UTF-8 character being read, so far.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         utf8Code <- 0.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: parser state\x7fComment: Bytes still to come of the UTF-8 character being read.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         utf8Need <- 0.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
@@ -2433,6 +2607,7 @@ SlotsToOmit: parent prototype.
             testInsertDeleteLines. testInsertEraseCharacters. testScrollRegion.
             testReverseIndexAndSaveRestore.
             testAltScreen. testModes. testReplies. testKeys. testResizeResetsRegion.
+            testUtf8. testLineDrawing.
             self).
         } | ) 
 
@@ -2867,6 +3042,21 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
+         testLineDrawing = ( |
+             s.
+            |
+            s: newSession.
+            s render: esc, '(0', 'lqk', esc, '(B', 'lqk'.
+            check: (row: 0 Of: s) Is: '+-+lqk' Named: 'line drawing: ESC ( 0 selects, ESC ( B deselects'.
+            s: newSession.
+            s render: esc, ')0', 'x', (ch: 14), 'x', (ch: 15), 'x'.
+            check: (row: 0 Of: s) Is: 'x|x' Named: 'line drawing: SO and SI switch to and from G1'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
          testLineFeed = ( |
              s.
             | 
@@ -3101,6 +3291,36 @@ SlotsToOmit: parent prototype.
             check: (row: 0 Of: s) Is: 'abcdefghXj' Named: 'tab: does not erase what it passes'.
             s render: (csi: '1;78H'), (ch: 9), (ch: 9).
             check: s cursorPosition Is: 79 @ 0 Named: 'tab: stops at the right margin'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         testUtf8 = ( |
+             s.
+            |
+            s: newSession.
+            s render: 'caf', (ch: 195), (ch: 169), ' ok'.
+            check: (row: 0 Of: s) Is: 'cafe ok' Named: 'UTF-8: accented letter shown without its accent'.
+            s: newSession.
+            s render: (ch: 226), (ch: 148), (ch: 140), (ch: 226), (ch: 148), (ch: 128), (ch: 226), (ch: 148), (ch: 130).
+            check: (row: 0 Of: s) Is: '+-|' Named: 'UTF-8: box drawing becomes + - |'.
+            s: newSession.
+            s render: 'a', (ch: 226), (ch: 148). s render: (ch: 128), 'b'.
+            check: (row: 0 Of: s) Is: 'a-b' Named: 'UTF-8: character split across reads'.
+            s: newSession.
+            s render: (ch: 230), (ch: 151), (ch: 165), 'x'.
+            check: s cursorPosition Is: 3 @ 0 Named: 'UTF-8: wide character fills two cells'.
+            s: newSession.
+            s render: 'e', (ch: 204), (ch: 129), 'x'.
+            check: (row: 0 Of: s) Is: 'ex' Named: 'UTF-8: combining mark fills no cell'.
+            s: newSession.
+            s render: 'a', (ch: 200), 'b', (ch: 255), 'c'.
+            check: (row: 0 Of: s) Is: 'a?b?c' Named: 'UTF-8: bad bytes show as ?'.
+            s: newSession.
+            s render: 'a', (ch: 226), esc, '[5C', 'b'.
+            check: s cursorPosition Is: 8 @ 0 Named: 'UTF-8: a sequence may interrupt a character'.
             self).
         } | ) 
 
