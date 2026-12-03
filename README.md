@@ -23,10 +23,14 @@ Open a terminal from the desktop background menu ("New Unix Terminal"), or with:
     terminalEmulator terminalMorph launch.
 
 Click in the terminal to give it the keyboard: the cursor is a solid block
-while it has it and an outline otherwise. To change the size, choose Resize
-from the terminal's morph menu; it snaps to whole character cells and tells the
-shell its new size. Paste sends the clipboard to the shell as if typed, and alt
-with a key sends ESC and then the key.
+while it has it and an outline otherwise. Drag the triangle in the bottom right
+corner to resize; the terminal snaps to whole character cells and tells the
+shell its new size.
+
+Drag across text to select it, or double-click a word. Copy and paste are on
+the middle button menu and the usual keys; paste sends the clipboard to the
+shell as if typed. A selection is dropped when the screen changes under it.
+Alt with a key sends ESC and then the key.
 
 Preferences, all in `terminalEmulator preferences`:
 
@@ -68,7 +72,7 @@ programs:
 - resizing, passed on to the shell, and 1000 lines of history
 
 Not supported: italic, blink and other lesser text attributes, mouse reporting,
-selecting text to copy, scrolling back through history, and characters outside
+scrolling back through history, and characters outside
 ASCII. The display shows only ASCII, so
 accented letters lose their accents, box drawing becomes `+`, `-` and `|`, and
 anything else becomes `?`; each still fills the right number of cells.

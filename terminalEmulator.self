@@ -434,6 +434,20 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
          'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
+         copy_cmd = ( |
+            | morph copySelection. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fComment: Nothing can be cut from a terminal, so cut copies.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         cut_cmd = ( |
+            | morph copySelection. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
          deleteForward = ( |
             | session insertDelete. self).
         } | ) 
@@ -725,9 +739,15 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
-         'Category: metrics\x7fComment: Width of a character cell. Not always a whole number.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: metrics\x7fComment: Width of a character cell, a whole number of pixels. Every character is drawn at its own cell so columns always line up.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          cellWidth <- 7.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: mouse state\x7fComment: What a mouse drag is doing: 0 nothing, 1 selecting text, 2 resizing.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         dragMode <- 0.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
@@ -763,7 +783,9 @@ SlotsToOmit: parent prototype.
             aCanvas withClip: baseBounds Do: [| c |
               c: aCanvas copyOffset: position.
               st rows do: [|:row. :y| drawRow: row Attrs: (st attrs at: y) Y: y On: c].
-              drawCursorOf: st On: c].
+              drawSelectionOf: st On: c.
+              drawCursorOf: st On: c.
+              drawResizeCornerOn: c].
             self).
         } | ) 
 
@@ -814,6 +836,24 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: size\x7fComment: The cell under a point given relative to my top left corner.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         cellAt: pt = ( |
+             g.
+            |
+            g: gridSize.
+            ((((pt x - margin) max: 0) / cellWidth) min: g x - 1) @
+            ((((pt y - margin) max: 0) / cellHeight) min: g y - 1)).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: selection\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         clearSelection = ( |
+            | selEnd: nil. changed. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
          'Category: connecting\x7fComment: Start showing the session. Call once I am in a world.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          connect = ( |
@@ -852,6 +892,16 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: selection\x7fComment: Put the selected text on the clipboard.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         copySelection = ( |
+            |
+            isInWorld && [hasSelection] ifTrue: [
+              ui2_textBuffer setContentsTo: selectedText ForWorld: world].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
          'Category: colours\x7fComment: One of the six levels of the colour cube.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          cubeLevel: n = ( |
@@ -874,27 +924,33 @@ SlotsToOmit: parent prototype.
          'Category: drawing\x7fComment: A solid block when I have the keyboard, an outline when I do not, nothing when the program has hidden the cursor or the shell has gone.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          drawCursorOf: st On: c = ( |
-             ch.
-             left.
              p.
              r.
-             top.
             |
             st cursorVisible ifFalse: [^ self].
             session ended ifTrue: [^ self].
             p: st cursorPosition.
             (p y < st rows size) && [p x < (st rows at: p y) size] ifFalse: [^ self].
-            left: margin + (p x * cellWidth).
-            top:  margin + (p y * cellHeight).
-            r: (left floor asInteger @ top) ## (cellWidth ceil asInteger @ cellHeight).
+            r: ((margin + (p x * cellWidth)) @ (margin + (p y * cellHeight))) ## (cellWidth @ cellHeight).
             hasFocus ifFalse: [^ c rectangle: r Color: terminalEmulator preferences foreground].
             c fillRectangle: r Color: terminalEmulator preferences foreground.
-            ch: (st rows at: p y) at: p x.
-            ' ' = ch ifFalse: [
-              c text: ch
-                  At: left floor asInteger @ (top + cellAscent)
-                  FontSpec: textFontSpec
-                  Color: terminalEmulator preferences background].
+            drawText: (st rows at: p y) From: p x To: p x + 1 Y: p y
+                FontSpec: textFontSpec
+                Color: terminalEmulator preferences background On: c.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: drawing\x7fComment: The triangle in the bottom right corner that is dragged to resize.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         drawResizeCornerOn: c = ( |
+             corner.
+             n.
+            |
+            n: resizeCornerSize.
+            corner: bounds size - 2.
+            c fillPolygon: (((corner x - n) @ corner y) & (corner x @ corner y) & (corner x @ (corner y - n))) asVector
+                    Color: (paint named: 'gray').
             self).
         } | ) 
 
@@ -926,9 +982,9 @@ SlotsToOmit: parent prototype.
              fgP.
              fl.
              left.
-             s.
              t.
              top.
+             w.
             |
             fl: a / 262144.
             bgN: (a / 512) % 512.
@@ -941,18 +997,41 @@ SlotsToOmit: parent prototype.
               bgP: t].
             left: margin + (x0 * cellWidth).
             top:  margin + (y * cellHeight).
-            bgP ifNotNil: [
-              c fillRectangle: ((left floor asInteger @ top) ## ((((x1 - x0) * cellWidth) ceil asInteger) @ cellHeight))
-                        Color: bgP].
-            (isBlank: row From: x0 To: x1) ifFalse: [
-              s: row copyFrom: x0 UpTo: x1.
-              c text: s
-                  At: left floor asInteger @ (top + cellAscent)
-                  FontSpec: (0 != (fl && 1) ifTrue: [boldFontSpec] False: [textFontSpec])
-                  Color: fgP].
+            w: (x1 - x0) * cellWidth.
+            bgP ifNotNil: [c fillRectangle: ((left @ top) ## (w @ cellHeight)) Color: bgP].
+            drawText: row From: x0 To: x1 Y: y
+                FontSpec: (0 != (fl && 1) ifTrue: [boldFontSpec] False: [textFontSpec])
+                Color: fgP On: c.
             0 != (fl && 2) ifTrue: [
-              c fillRectangle: ((left floor asInteger @ ((top + cellAscent) + 1)) ## ((((x1 - x0) * cellWidth) ceil asInteger) @ 1))
-                        Color: fgP].
+              c fillRectangle: ((left @ ((top + cellAscent) + 1)) ## (w @ 1)) Color: fgP].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: drawing\x7fComment: Selected text is shown with the default colours swapped.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         drawSelectionOf: st On: c = ( |
+            |
+            selectedRowsOf: st Do: [|:y. :x0. :x1|
+              c fillRectangle: (((margin + (x0 * cellWidth)) @ (margin + (y * cellHeight))) ## (((x1 - x0) * cellWidth) @ cellHeight))
+                        Color: terminalEmulator preferences foreground.
+              drawText: (st rows at: y) From: x0 To: x1 Y: y
+                  FontSpec: textFontSpec
+                  Color: terminalEmulator preferences background On: c].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: drawing\x7fComment: Draw the characters of cells x0 up to x1 of a row, each in its own cell.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         drawText: row From: x0 To: x1 Y: y FontSpec: f Color: p On: c = ( |
+             base.
+            |
+            base: (margin + (y * cellHeight)) + cellAscent.
+            x0 to: x1 - 1 Do: [|:x. ch|
+              ch: row at: x.
+              ' ' = ch ifFalse: [
+                c text: ch At: (margin + (x * cellWidth)) @ base FontSpec: f Color: p]].
             self).
         } | ) 
 
@@ -982,8 +1061,8 @@ SlotsToOmit: parent prototype.
         
          gridFor: sz = ( |
             |
-            ((((sz x - (2 * margin)) / cellWidth) floor asInteger) max: 20) @
-            ((((sz y - (2 * margin)) / cellHeight) floor asInteger) max: 4)).
+            (((sz x - (2 * margin)) / cellWidth) max: 20) @
+            (((sz y - (2 * margin)) / cellHeight) max: 4)).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
@@ -1015,12 +1094,27 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: drawing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: selection\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         isBlank: row From: x0 To: x1 = ( |
+         hasSelection = ( |
+            | selAnchor isNotNil && [selEnd isNotNil]).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: size\x7fComment: Is a point on the desktop over the triangle in my bottom right corner?\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         inResizeArea: pt = ( |
+             corner.
             |
-            x0 to: x1 - 1 Do: [|:x| ' ' = (row at: x) ifFalse: [^ false]].
-            true).
+            corner: (globalBounds bottomRight - 2) - (resizeCornerSize @ 0).
+            (corner y - pt y) <= (pt x - corner x)).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: selection\x7fComment: Does cell p come no later than cell q, reading left to right and top to bottom?\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         is: p Before: q = ( |
+            | (p y < q y) || [(p y = q y) && [p x <= q x]]).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
@@ -1034,12 +1128,52 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: events\x7fComment: A click gives me the keyboard.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: events\x7fComment: Select the word under the mouse.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         leftDoubleClick: evt = ( |
+             p.
+             row.
+             x0.
+             x1.
+            |
+            dragMode: 0.
+            p: cellAt: evt cursorPoint - globalPosition.
+            p y < shown rows size ifFalse: [^ self].
+            row: shown rows at: p y.
+            (p x < row size) && [' ' != (row at: p x)] ifFalse: [^ self].
+            x0: p x.
+            [(x0 > 0) && [' ' != (row at: x0 - 1)]] whileTrue: [x0: x0 - 1].
+            x1: p x.
+            [(x1 < (row size - 1)) && [' ' != (row at: x1 + 1)]] whileTrue: [x1: x1 + 1].
+            selAnchor: x0 @ p y.
+            selEnd: x1 @ p y.
+            changed.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: events\x7fComment: A press gives me the keyboard, then starts a resize if it is on the corner triangle and a selection otherwise.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          leftMouseDown: evt = ( |
             |
             evt sourceHand subscribeKeyboardExclusive: self.
+            (inResizeArea: evt cursorPoint)
+              ifTrue: [dragMode: 2]
+               False: [
+                dragMode: 1.
+                selAnchor: cellAt: evt cursorPoint - globalPosition.
+                selEnd: nil].
+            evt sourceHand subscribeUntilAllUp: self.
             changed.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: events\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         leftMouseUp: evt = ( |
+            |
+            dragMode: 0.
             self).
         } | ) 
 
@@ -1050,9 +1184,40 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: events\x7fComment: The middle button menu.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         middleMouseDown: evt = ( |
+             m.
+            |
+            m: ui2Menu copy.
+            hasSelection ifTrue: [
+              m addButtonTarget: self ScriptBlock: [target copySelection] Label: 'Copy'].
+            m addButtonTarget: self ScriptBlock: [target keyHandler paste_cmd] Label: 'Paste'.
+            m popUp: evt.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
          'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          morphTypeName = 'terminalEmulator screenMorph'.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: events\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         mouseMove: evt = ( |
+             p.
+            |
+            1 = dragMode ifTrue: [
+              p: cellAt: evt cursorPoint - globalPosition.
+              selEnd isNotNil || [p != selAnchor] ifTrue: [selEnd: p. changed].
+              ^ self].
+            2 = dragMode ifTrue: [
+              p: gridFor: evt cursorPoint - globalPosition.
+              p = gridSize ifFalse: [changed. gridSize: p].
+              ^ self].
+            self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
@@ -1062,7 +1227,7 @@ SlotsToOmit: parent prototype.
              g.
             |
             g: gridSize.
-            (((g x * cellWidth) ceil asInteger) + (2 * margin)) @ ((g y * cellHeight) + (2 * margin))).
+            ((g x * cellWidth) + (2 * margin)) @ ((g y * cellHeight) + (2 * margin))).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
@@ -1097,11 +1262,66 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: size\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         resizeCornerSize = 10.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
          'Category: size\x7fComment: The Resize item of the morph menu: drag my corner to a point.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          resizePoint: p = ( |
             |
             gridSize: (gridFor: p - globalBounds origin)).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: selection\x7fComment: The first selected cell.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         selFirst = ( |
+            | (is: selAnchor Before: selEnd) ifTrue: [selAnchor] False: [selEnd]).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: selection\x7fComment: The last selected cell.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         selLast = ( |
+            | (is: selAnchor Before: selEnd) ifTrue: [selEnd] False: [selAnchor]).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: selection\x7fComment: Call the block with each selected row and the range of columns, x0 up to x1, selected in it.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         selectedRowsOf: st Do: blk = ( |
+             a.
+             b.
+            |
+            hasSelection ifFalse: [^ self].
+            a: selFirst.
+            b: selLast.
+            a y to: (b y min: st rows size - 1) Do: [|:y. row. x0. x1|
+              row: st rows at: y.
+              x0: (y = a y ifTrue: [a x] False: [0]).
+              x1: (y = b y ifTrue: [b x + 1] False: [row size]) min: row size.
+              x0 < x1 ifTrue: [blk value: y With: x0 With: x1]].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: selection\x7fComment: The selected text. Rows lose their trailing blanks and are joined with newlines.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         selectedText = ( |
+             last <- -1.
+             r <- ''.
+            |
+            selectedRowsOf: shown Do: [|:y. :x0. :x1. line. n|
+              line: (shown rows at: y) copyFrom: x0 UpTo: x1.
+              n: line size.
+              [(n > 0) && [' ' = (line at: n - 1)]] whileTrue: [n: n - 1].
+              last >= 0 ifTrue: [r: r, '\n'].
+              r: r, (line copyFrom: 0 UpTo: n).
+              last: y].
+            r).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
@@ -1112,14 +1332,14 @@ SlotsToOmit: parent prototype.
             |
             isInWorld ifFalse: [^ self].
             fs: world anyOpenWindowCanvas structForFontSpec: textFontSpec.
-            cellWidth: (fs textWidth: 'mmmmmmmmmm') asFloat / 10.
+            cellWidth: ((((fs textWidth: 'mmmmmmmmmm') asFloat / 10) + 0.5) floor asInteger) max: 1.
             cellAscent: fs ascent ceil asInteger.
             cellHeight: (cellAscent + fs descent ceil asInteger) + 1.
             fitToGrid).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: connecting\x7fComment: Redraw when the session has published a new screen.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: connecting\x7fComment: Redraw when the session has published a new screen. A selection does not survive the screen changing under it.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          step = ( |
              st.
@@ -1127,6 +1347,7 @@ SlotsToOmit: parent prototype.
             st: session publicState.
             (st _Eq: shown) ifTrue: [^ self].
             shown: st.
+            0 = dragMode ifTrue: [selEnd: nil].
             titleTarget ifNotNil: [
               st title isEmpty not && [st title != titleTarget label] ifTrue: [titleTarget label: st title]].
             changed.
@@ -1148,6 +1369,18 @@ SlotsToOmit: parent prototype.
         
          prototype = ( |
             | terminalEmulator screenMorph).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: mouse state\x7fComment: The cell where the selection was started, or nil.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         selAnchor.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: mouse state\x7fComment: The cell the selection was dragged to, or nil when nothing is selected.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         selEnd.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
@@ -3559,7 +3792,7 @@ SlotsToOmit: parent prototype.
             testAltScreen. testModes. testReplies. testKeys. testResizeResetsRegion.
             testUtf8. testLineDrawing. testUpdateLoop.
             testAttributes. testAttributesFollowText. testPublishedState.
-            testScreenMorph.
+            testScreenMorph. testSelection.
             self).
         } | ) 
 
@@ -4328,6 +4561,30 @@ SlotsToOmit: parent prototype.
             s render: (csi: 'r'), (csi: '5;1H'), lf.
             check: (columnOf: s) Is: '  35 ' Named: 'region reset: the whole screen scrolls again'.
             check: s rawContents height Is: 6 Named: 'region reset: scrolled lines become history'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         testSelection = ( |
+             m.
+            |
+            m: newScreenMorph.
+            m session render: 'hello world', (ch: 13), (ch: 10), 'ab'.
+            m session publish.
+            m step.
+            check: (m cellAt: ((m margin + (2 * m cellWidth)) + 1) @ ((m margin + m cellHeight) + 1)) Is: 2 @ 1 Named: 'selection: a point maps to its cell'.
+            check: (m cellAt: 5000 @ 5000) Is: 79 @ 24 Named: 'selection: points outside clamp to the grid'.
+            check: m selectedText Is: '' Named: 'selection: nothing selected at first'.
+            m selAnchor: 6 @ 0. m selEnd: 10 @ 0.
+            check: m selectedText Is: 'world' Named: 'selection: within a row'.
+            m selAnchor: 1 @ 1. m selEnd: 6 @ 0.
+            check: m selectedText Is: 'world\nab' Named: 'selection: backwards across rows, trailing blanks dropped'.
+            m session render: '!'.
+            m session publish.
+            m step.
+            check: m hasSelection Is: false Named: 'selection: cleared when the screen changes'.
             self).
         } | ) 
 
