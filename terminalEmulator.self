@@ -108,6 +108,13 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
+         'Category: rows\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         addRow = ( |
+            | rawContents addLast: blankRow. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
          'Category: strings\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          asString = ( |
@@ -115,21 +122,27 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: accessing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          at: pt Put: char IfOutside: blk = ( |
-            | 
+            |
             (isOutside: pt) ifTrue: [^ blk value].
-            rawContents at: pt y 
-                       Put: (rawContents at: pt y) copyMutable at: pt x Put: char.
+            (rawContents at: pt y) at: pt x Put: char.
             self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rows\x7fComment: A new row of spaces. Rows are mutable strings, all of the buffer width, and are changed in place.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         blankRow = ( |
+            | mutableString copySize: rawWidth FillingWith: ' ').
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
+         'Category: accessing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          charAt: pt IfOutside: blk = ( |
-            | 
+            |
             (isOutside: pt) ifTrue: [^ blk value].
             (rawContents at: pt y) at: pt x).
         } | ) 
@@ -143,6 +156,17 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
+         'Category: rows\x7fComment: A copy of row padded or cut to the buffer width.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         fit: row = ( |
+             r.
+            |
+            r: blankRow.
+            0 to: (row size min: rawWidth) - 1 Do: [|:x| r at: x Put: (row at: x)].
+            r).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
          'Category: size\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          height = ( |
@@ -153,12 +177,9 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
          'Category: size\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          height: h = ( |
-             ch.
-            | 
-            ch: height.
-            ch = h ifTrue: [^ self].
-            ch < h ifTrue: [h - height do: [rawContents addLast: '' padOnRight: width]].
-            ch > h ifTrue: [rawContents: rawContents slice: 0 @ h].
+            |
+            [height < h] whileTrue: [rawContents addLast: blankRow].
+            [height > h] whileTrue: [rawContents removeLast].
             self).
         } | ) 
 
@@ -166,8 +187,8 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
          'Category: size\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          isOutside: pt = ( |
-            | 
-            (pt x >= width) || (pt y >= height)).
+            |
+            (pt x < 0) || [(pt y < 0) || [(pt x >= width) || [pt y >= height]]]).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
@@ -191,6 +212,26 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
          'Category: size\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
+         rawWidth <- 0.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
+         'Category: rows\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         removeLast: n = ( |
+            | n do: [rawContents removeLast]. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
+         'Category: rows\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         rowAt: y = ( |
+            | rawContents at: y).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
+         'Category: size\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
          size = ( |
             | 
             width @ height).
@@ -200,17 +241,16 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
          'Category: size\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          size: pt = ( |
-            | 
-            height: pt y. width: pt x. self).
+            |
+            width: pt x. height: pt y. self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
-         'Category: size\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rows\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          trimTop: l = ( |
-            | 
-            l = 0 ifTrue: [^ self].
-            rawContents: rawContents slice: l @ infinity. self).
+            |
+            l do: [rawContents removeFirst]. self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
@@ -227,19 +267,17 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
          'Category: size\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          width = ( |
-            | (rawContents at: 0 IfAbsent: '') size).
+            | rawWidth).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
          'Category: size\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          width: w = ( |
-             cw.
-            | 
-            cw: width.
-            cw = w ifTrue: [^ self].
-            cw < w ifTrue: [rawContents mapBy: [|:l| l padOnRight: w]].
-            cw > w ifTrue: [rawContents mapBy: [|:l| l slice: 0 @ w]].
+            |
+            w = rawWidth ifTrue: [^ self].
+            rawWidth: w.
+            0 to: height - 1 Do: [|:y| rawContents at: y Put: (fit: (rawContents at: y))].
             self).
         } | ) 
 
@@ -538,22 +576,24 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: internal state\x7fComment: Cursor column, 0 based.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         cx <- 0.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: internal state\x7fComment: Cursor row within the screen, 0 based. The screen is the last rawContentsView rows of the buffer\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         cy <- 0.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
          'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          parent* = bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( |
              {} = 'ModuleInfo: Creator: globals terminalEmulator session parent.
 '.
             | ) .
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: support\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         addNewLinesIfNeeded = ( |
-            | 
-            [cursorPosition y >= rawContents height] whileTrue: [
-              rawContents height: rawContents height + 1].
-            self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
@@ -574,14 +614,10 @@ SlotsToOmit: parent prototype.
         
          copyConnectedOnShell: preferredShell = ( |
              c.
-            | 
+            |
             c: copy.
-            c incomingBuffer: charBuffer copy.
+            c initializeSize: initialSize.
             c connection: shellConnection copy openOnShell: preferredShell.
-            c rawContents: buffer copy.
-            c rawContents size: initialSize.
-            c rawContentsView: 25.
-            c cursorPosition: 0 @ 0.
             "initial update"
             c updateBuffer.
             "now start background loop"
@@ -625,74 +661,42 @@ SlotsToOmit: parent prototype.
          'Category: cursor\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          cursorHome = ( |
-            | 
-            cursorPositionInView: 0 @ 0).
+            |
+            cursorX: 0 Y: 0).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: cursor\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         cursorNext = ( |
-            | 
-            cursorPosition: cursorPosition x succ @ cursorPosition y. 
-            cursorPosition x >= rawContents width ifTrue: [
-              cursorPosition: (cursorPosition x - rawContents width) @ cursorPosition y succ].
-             addNewLinesIfNeeded.
-             self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: cursor\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         cursorNext: n = ( |
-            | n do: [cursorNext]. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: cursor\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: cursor\x7fComment: Cursor position in buffer coordinates.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          cursorPosition = ( |
-            | rawCursorPosition).
+            | cx @ (screenTop + cy)).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
          'Category: cursor\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          cursorPosition: p = ( |
-            | 
-            p y < 0 ifTrue: [error: 'Cursor Above Top of Screen'].
-            pendingWrap: false.
-            rawCursorPosition: p.
-            self).
+            |
+            cursorX: p x Y: p y - screenTop).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
          'Category: cursor\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          cursorPositionInView: pt = ( |
-             topOfScreen.
-            | 
-            topOfScreen: (rawContents height - rawContentsView) max: 0.
-            cursorPosition: pt x @ (topOfScreen + pt y).
-            self).
+            |
+            cursorX: pt x Y: pt y).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: cursor\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: cursor\x7fComment: Move the cursor to a screen position, clamped to the screen.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         cursorPrevious = ( |
-            | 
-            cursorPosition: cursorPosition x pred @ cursorPosition y. 
-            cursorPosition x < 0 ifTrue: [
-              cursorPosition: rawContents width @ cursorPosition y pred].
+         cursorX: x Y: y = ( |
+            |
+            pendingWrap: false.
+            cx: ((x min: rawContents width - 1) max: 0).
+            cy: ((y min: rawContentsView - 1) max: 0).
             self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: cursor\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         cursorPrevious: n = ( |
-            | n do: [cursorPrevious]. self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
@@ -708,6 +712,26 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: rendering\x7fComment: Blank columns x0 to x1 inclusive of screen row y.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         eraseRow: y From: x0 To: x1 = ( |
+             row.
+            |
+            row: screenRow: y.
+            x0 to: x1 Do: [|:x| row at: x Put: ' '].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: rendering\x7fComment: Blank screen rows y0 to y1 inclusive.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         eraseRows: y0 To: y1 = ( |
+            |
+            y0 to: y1 Do: [|:y| eraseRow: y From: 0 To: rawContents width - 1].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
          'Category: update loop\x7fComment: Background poll-render loop (forked by startUpdateLoop). The 20ms sleep yields the cooperative scheduler; readMin: 0 is non-blocking so without it this loop busy-spins.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          handleLoop = ( |
@@ -715,9 +739,34 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: rendering\x7fComment: IND - move down a row, scrolling at the bottom of the screen\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         index = ( |
+            |
+            pendingWrap: false.
+            cy < (rawContentsView - 1) ifTrue: [cy: cy + 1. ^ self].
+            rawContents addRow.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
          'Category: preferences\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          initialSize = (80)@(25).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: copying\x7fComment: Start again with an empty screen of the given size.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         initializeSize: aSize = ( |
+            |
+            rawContents: buffer copy.
+            rawContents size: aSize.
+            rawContentsView: aSize y.
+            cx: 0. cy: 0.
+            pendingWrap: false.
+            parseState: 0.
+            self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
@@ -1002,11 +1051,13 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fComment: BS - Backspace
-Move the cursor one position to the left\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: BS - Backspace. Move the cursor one position to the left, stopping at the margin.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderBackspace = ( |
-            | cursorPrevious).
+            |
+            pendingWrap: false.
+            cx > 0 ifTrue: [cx: cx - 1].
+            self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
@@ -1018,85 +1069,54 @@ Ring the bell\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlo
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fComment: CR - Carriage Return
-Move the cursor to the beginning of the row\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: CR - Carriage Return. Move the cursor to the beginning of the row\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderCarriageReturn = ( |
-            | 
-            cursorPosition: 0 @ cursorPosition y.
+            |
+            pendingWrap: false.
+            cx: 0.
             self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         renderCleareol = ( |
-             cp.
-             size.
-             str.
-            | 
-            cp: cursorPosition.
-            size: rawContents width - cursorPosition x.
-            str: mutableString copySize: size FillingWith: ' '.
-            renderPrintableString: str.
-            cursorPosition: cp.
-            self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fComment: CB - Cursor Forward
-Move the cursor n cells back.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: CUB - Cursor Back. Move the cursor n cells back, stopping at the margin.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderCursorBack: n = ( |
-            | 
-            cursorPrevious: n. self).
+            |
+            cursorX: cx - n Y: cy).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: CUD - Cursor Down\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderCursorDown: n = ( |
-             top.
-             vy.
-            | 
-            top: rawContents height - rawContentsView.
-            vy: (((cursorPosition y - top) + n) min: (rawContentsView - 1)) max: 0.
-            cursorPositionInView: cursorPosition x @ vy.
-            self).
+            |
+            cursorX: cx Y: cy + n).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fComment: CF - Cursor Forward
-Move the cursor n cells forward.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: CUF - Cursor Forward. Move the cursor n cells forward, stopping at the margin.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderCursorForward: n = ( |
-            | 
-            cursorNext: n. self).
+            |
+            cursorX: cx + n Y: cy).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fComment: CUP - Cursor Position
-Move cursor to position, default 1 @ 1 
-(ie top left)\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: CUP - Cursor Position. Move cursor to position, default 1 @ 1 (ie top left)\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderCursorPosition: pt = ( |
-            | 
+            |
             "Adjust as we use 0 based indexing in internal buffer"
-            cursorPositionInView: (pt x - 1) @ (pt y - 1).
-            self).
+            cursorX: pt x - 1 Y: pt y - 1).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: CUU - Cursor Up\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderCursorUp: n = ( |
-             top.
-             vy.
-            | 
-            top: rawContents height - rawContentsView.
-            vy: ((cursorPosition y - top) - n) max: 0.
-            cursorPositionInView: cursorPosition x @ vy.
-            self).
+            |
+            cursorX: cx Y: cy - n).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
@@ -1114,116 +1134,69 @@ Move cursor to position, default 1 @ 1
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: DCH - Delete n characters at the cursor, closing the gap from the right\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderDeleteCharacters: n = ( |
-             p.
-             tail.
+             row.
              w.
-            | 
-            p: cursorPosition.
+            |
+            row: screenRow: cy.
             w: rawContents width.
-            tail: ''.
-            (p x + n) to: (w - 1) Do: [| :x | tail: tail, (rawContents charAt: x @ p y IfOutside: [' '])].
-            [tail size < (w - p x)] whileTrue: [tail: tail, ' '].
-            renderPrintableString: tail.
-            cursorPosition: p.
+            cx to: w - 1 Do: [|:x| row at: x Put: ((x + n) < w ifTrue: [row at: x + n] False: [' '])].
             self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fComment: ED - Erase In Display
-Erase various parts of the viewport\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: ED - Erase in Display. The cursor does not move.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderEraseInDisplay: n = ( |
-             str.
-            | 
-            case
-             if: 0 = n Then: [| p |
-               "Clear from cursor to end of screen"
-               p: cursorPosition.
-               str: mutableString copySize: (rawContents height - p y) * rawContents width FillingWith: ' '.
-               renderPrintableString: str.
-               cursorPosition: p]
-             If: 1 = n Then: [
-               "Clear from top of screen to cursor"
-               self]
-             If: 2 = n Then: [
-               "Clear whole screen and place cursor at top left"
-               cursorPositionInView: 0 @ 0.
-               str: mutableString copySize: (rawContentsView - 1) * rawContents width FillingWith: ' '.
-               renderPrintableString: str.
-               cursorPositionInView: 0 @ 0.
-               self]
-             If: 3 = n Then: [
-               "For xterm compat - clear whole buffer"
-               self]
-            Else: [self "An error? Ignore"]).
+            |
+            0 = n ifTrue: [
+              eraseRow: cy From: cx To: rawContents width - 1.
+              ^ eraseRows: cy + 1 To: rawContentsView - 1].
+            1 = n ifTrue: [
+              eraseRows: 0 To: cy - 1.
+              ^ eraseRow: cy From: 0 To: cx].
+            2 = n ifTrue: [^ eraseRows: 0 To: rawContentsView - 1].
+            "xterm: forget the history"
+            3 = n ifTrue: [rawContents trimTop: screenTop].
+            self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fComment: EIN - Erase in Line.
-Erase parts of the line\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: EL - Erase in Line. The cursor does not move.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderEraseInLine: n = ( |
-             p.
-             str.
-            | 
-            p: cursorPosition.
-            case
-             if: 0 = n Then: [
-               "Clear from cursor to end of line"
-               str: mutableString copySize: (rawContents width - p x) FillingWith: ' '.
-               renderPrintableString: str.
-               cursorPosition: p]
-             If: 1 = n Then: [
-               "Clear from start of line to and including cursor"
-               cursorPosition: 0 @ p y.
-               str: mutableString copySize: (p x + 1) FillingWith: ' '.
-               renderPrintableString: str.
-               cursorPosition: p]
-             If: 2 = n Then: [
-               "Clear whole line"
-               cursorPosition: 0 @ p y.
-               str: mutableString copySize: rawContents width FillingWith: ' '.
-               renderPrintableString: str.
-               cursorPosition: p]
-            Else: [self "An error? Ignore"].
+            |
+            0 = n ifTrue: [^ eraseRow: cy From: cx To: rawContents width - 1].
+            1 = n ifTrue: [^ eraseRow: cy From: 0 To: cx].
+            2 = n ifTrue: [^ eraseRow: cy From: 0 To: rawContents width - 1].
             self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: CHA - Cursor Horizontal Absolute\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderHorizontalPosition: n = ( |
-            | 
-            cursorPosition: ((n ifNil: 1) - 1) @ cursorPosition y.
-            self).
+            |
+            cursorX: n - 1 Y: cy).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fComment: HT - Horizontal Tabulation
-Move the cursor to the next character tab stop.
-(Tabstops hardwired at 8 spaces)\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: HT - Horizontal Tabulation. Move the cursor to the next tab stop without erasing. (Tabstops hardwired at 8 columns)\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderHorizontalTabulation = ( |
-             s.
-             t = 8.
-            | 
-            s: '' padOnRight: t - (cursorPosition x % t).
-            renderPrintableString: s.
+            |
+            cx: ((((cx / 8) + 1) * 8) min: rawContents width - 1).
             self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fComment: LF - Line Feed
-Move the cursor one row down, scrolling if neeeded\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: LF - Line Feed. Move the cursor one row down, scrolling if neeeded\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderLineFeed = ( |
-            | 
-            cursorPosition: cursorPosition x @ cursorPosition y succ.
-            addNewLinesIfNeeded.
-            self).
+            |
+            index).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
@@ -1236,22 +1209,15 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fComment: This is a printable character. Put on the screen and advance the cursor
-(wrapping if needed)\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: Put a printable character at the cursor and advance. A character in the last column leaves the wrap pending until the next one arrives.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderPrintable: c = ( |
-             pc.
-            | 
-            pc: c isPrintable ifTrue: [c]
-                 False: [^ ((92 asCharacter asString), 'x', c asByte hexPrintString) do: [|:x| renderPrintable: x]].
-            pendingWrap ifTrue: [
-              pendingWrap: false.
-              cursorPosition: 0 @ cursorPosition y succ.
-              addNewLinesIfNeeded ].
-            rawContents at: cursorPosition Put: pc IfOutside: [^ self].
-            cursorPosition x >= (rawContents width - 1)
+            |
+            pendingWrap ifTrue: [cx: 0. index].
+            (screenRow: cy) at: cx Put: c.
+            cx >= (rawContents width - 1)
               ifTrue: [pendingWrap: true]
-               False: [cursorPosition: cursorPosition x succ @ cursorPosition y].
+               False: [cx: cx + 1].
             self).
         } | ) 
 
@@ -1270,29 +1236,59 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: VPA - Vertical Position Absolute\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderVerticalPosition: n = ( |
-            | 
-            cursorPositionInView: cursorPosition x @ ((n ifNil: 1) - 1).
+            |
+            cursorX: cx Y: n - 1).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: size\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         resize: aSize = ( |
+             drop.
+             extra.
+             history.
+             newH.
+             oldH.
+            |
+            ((aSize x > 0) && [aSize y > 0]) ifFalse: [^ self].
+            oldH: rawContentsView.
+            newH: aSize y.
+            rawContents width: aSize x.
+            newH < oldH ifTrue: [
+              "rows below the cursor go first, then the top of the screen becomes history"
+              extra: oldH - newH.
+              drop: extra min: (oldH - 1 - cy).
+              rawContents removeLast: drop.
+              cy: cy - (extra - drop)].
+            newH > oldH ifTrue: [
+              "show history if there is any, otherwise add rows at the bottom"
+              extra: newH - oldH.
+              history: (rawContents height - oldH) max: 0.
+              cy: cy + (extra min: history).
+              rawContents height: (rawContents height max: ((newH + history) - (extra min: history)))].
+            rawContentsView: newH.
+            rawContents height < newH ifTrue: [rawContents height: newH].
+            cursorX: cx Y: cy.
+            connection write: (255 asCharacter asString), aSize y printString, ' ', aSize x printString, (10 asCharacter asString)
+                       IfFail: [].
             self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: cursor\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         resize: aSize = ( |
-            | 
-            ((aSize x > 0) && [aSize y > 0]) ifFalse: [^ self].
-            rawContents width: aSize x.
-            rawContentsView: aSize y.
-            "the buffer must be at least as tall as the view"
-            rawContents height < aSize y ifTrue: [rawContents height: aSize y].
-            "keep the cursor inside the new bounds"
-            cursorPosition: (cursorPosition x min: aSize x - 1) @ (cursorPosition y min: (rawContents height - 1)).
-            connection write: (255 asCharacter asString), aSize y printString, ' ', aSize x printString, (10 asCharacter asString)
-                       IfFail: [].
-            self).
+         screenRow: y = ( |
+            | rawContents rowAt: screenTop + y).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: cursor\x7fComment: Index in the buffer of the first row of the screen.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         screenTop = ( |
+            | (rawContents height - rawContentsView) max: 0).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
@@ -1316,27 +1312,21 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
          'Category: history\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          trimBuffer = ( |
-             t.
-            | 
-            t: (rawContents height - rawContentsView - maxHistory) max: 0.
-            rawContents trimTop: t.
-            "Adjust cursor for the trim without clearing a pending wrap (this is not a cursor move)"
-            rawCursorPosition: cursorPosition x @ ((cursorPosition y - t) max: 0).
+            |
+            rawContents trimTop: ((rawContents height - rawContentsView - maxHistory) max: 0).
             self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: parsing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: update loop\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          updateBuffer = ( |
              s.
-             top.
-            | 
+            |
             render: connection readIfFail: ''.
-            top: (rawContents height - rawContentsView) max: 0.
             s: publicStatePrototype copy.
-            s contents: (rawContents viewStringFrom: top).
-            s cursorPosition: cursorPosition x @ ((cursorPosition y - top) max: 0).
+            s contents: (rawContents viewStringFrom: screenTop).
+            s cursorPosition: cx @ cy.
             publicState: s.
             self).
         } | ) 
@@ -1369,12 +1359,6 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
          'Category: internal state\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (0)'
         
          rawContentsView <- 0.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
-         'Category: internal state\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: ((0)@(0))'
-        
-         rawCursorPosition <- (0)@(0).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
@@ -1807,21 +1791,15 @@ SlotsToOmit: parent prototype.
         
          newInsertSession = ( |
              s.
-            | s: terminalEmulator session copy. s connection: mockConn copy. s).
+            | s: newSession. s connection: mockConn copy. s).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: fixture\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          newSession = ( |
-             s.
             |
-            s: terminalEmulator session copy.
-            s rawContents: terminalEmulator buffer copy.
-            s rawContents size: 80 @ 25.
-            s rawContentsView: 25.
-            s cursorPosition: 0 @ 0.
-            s).
+            terminalEmulator session copy initializeSize: 80 @ 25).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
@@ -1849,6 +1827,13 @@ SlotsToOmit: parent prototype.
          resetCounters = ( |
             | 
             passCount: 0. failCount: 0. failLog: ''. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: fixture\x7fComment: Screen row y of the session with trailing spaces removed.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         row: y Of: s = ( |
+            | trimRight: (s screenRow: y)).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
@@ -1887,6 +1872,7 @@ SlotsToOmit: parent prototype.
             testDeleteCharacters. testBrokerCommand. testResize. testResizeEdges. testViewString.
             testHorizontalVerticalPosition. testDeferredWrap.
             testSplitSequences. testIgnoredSequences.
+            testCursorClamping. testEraseAtMargin. testResizeRows.
             self).
         } | ) 
 
@@ -1966,6 +1952,32 @@ SlotsToOmit: parent prototype.
             check: s cursorPosition Is: 0 @ 0 Named: 'CR: cursor to col 0'.
             s render: 'X'.
             check: (trimRight: (rowOf: s At: 0)) Is: 'Xbc' Named: 'CR: overwrites from col 0'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         testCursorClamping = ( |
+             s.
+            |
+            s: newSession.
+            s render: (ch: 8).
+            check: s cursorPosition Is: 0 @ 0 Named: 'clamp: backspace at home stays put'.
+            s render: (csi: '4;3H'), (csi: '10D').
+            check: s cursorPosition Is: 0 @ 3 Named: 'clamp: CUB stops at the left margin'.
+            s render: (csi: '200C').
+            check: s cursorPosition Is: 79 @ 3 Named: 'clamp: CUF stops at the right margin'.
+            s render: (csi: '99A').
+            check: s cursorPosition Is: 79 @ 0 Named: 'clamp: CUU stops at the top'.
+            s render: (csi: '99B').
+            check: s cursorPosition Is: 79 @ 24 Named: 'clamp: CUD stops at the bottom'.
+            s render: (csi: '999;999H'), 'X'.
+            check: s cursorPosition Is: 79 @ 24 Named: 'clamp: CUP beyond the screen lands in the corner'.
+            check: (s rawContents charAt: 79 @ 24 IfOutside: ['?']) Is: 'X' Named: 'clamp: text still prints after a huge CUP'.
+            check: s rawContents height Is: 25 Named: 'clamp: buffer does not grow'.
+            s render: (csi: '4;1H'), (ch: 8), 'Z'.
+            check: (row: 3 Of: s) Is: 'Z' Named: 'clamp: backspace at column 0 does not wrap upward'.
             self).
         } | ) 
 
@@ -2072,14 +2084,47 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
+         testEraseAtMargin = ( |
+             s.
+            |
+            s: newSession.
+            s render: (csi: '2;1H'), 'KEEP', (csi: '1;1H').
+            s render: ('' padOnRight: 79), 'Q'.
+            s render: (csi: 'K').
+            check: (row: 1 Of: s) Is: 'KEEP' Named: 'EL at the right margin leaves the next row alone'.
+            check: (s rawContents charAt: 79 @ 0 IfOutside: ['?']) Is: ' ' Named: 'EL at the right margin erases the last cell'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
          testEraseInDisplay = ( |
              s.
-            | 
+            |
             s: newSession.
-            s render: 'XYZ'.
+            s render: 'XYZ', (csi: '25;1H'), 'BOTTOM', (csi: '5;5H').
             s render: (csi: '2J').
-            check: (trimRight: (rowOf: s At: 0)) Is: '' Named: 'ED2: whole screen cleared'.
-            check: s cursorPosition Is: 0 @ 0 Named: 'ED2: cursor homed'.
+            check: (row: 0 Of: s) Is: '' Named: 'ED2: first row cleared'.
+            check: (row: 24 Of: s) Is: '' Named: 'ED2: last row cleared'.
+            check: s cursorPosition Is: 4 @ 4 Named: 'ED2: cursor does not move'.
+            s: newSession.
+            s render: 'abcdef', (csi: '2;1H'), 'second', (csi: '3;1H'), 'third', (csi: '2;4H').
+            s render: (csi: 'J').
+            check: (row: 0 Of: s) Is: 'abcdef' Named: 'ED0: rows above kept'.
+            check: (row: 1 Of: s) Is: 'sec' Named: 'ED0: cursor row cleared from cursor'.
+            check: (row: 2 Of: s) Is: '' Named: 'ED0: rows below cleared'.
+            check: s rawContents height Is: 25 Named: 'ED0: buffer does not grow'.
+            s: newSession.
+            s render: 'abcdef', (csi: '2;1H'), 'second', (csi: '3;1H'), 'third', (csi: '2;4H').
+            s render: (csi: '1J').
+            check: (row: 0 Of: s) Is: '' Named: 'ED1: rows above cleared'.
+            check: (row: 1 Of: s) Is: '    nd' Named: 'ED1: cursor row cleared through cursor'.
+            check: (row: 2 Of: s) Is: 'third' Named: 'ED1: rows below kept'.
+            s: newSession.
+            30 do: [s render: 'line', (ch: 13), (ch: 10)].
+            s render: (csi: '3J').
+            check: s rawContents height Is: 25 Named: 'ED3: history dropped'.
             self).
         } | ) 
 
@@ -2240,6 +2285,29 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
+         testResizeRows = ( |
+             s.
+            |
+            s: newInsertSession.
+            s render: (csi: '8;1H'), 'PROMPT'.
+            s resize: 80 @ 10.
+            check: s cy Is: 7 Named: 'row shrink: cursor row stays on screen'.
+            check: (row: 7 Of: s) Is: 'PROMPT' Named: 'row shrink: cursor row keeps its text'.
+            check: s rawContents height Is: 10 Named: 'row shrink: empty rows below the cursor are dropped'.
+            s: newInsertSession.
+            s render: (csi: '20;1H'), 'PROMPT'.
+            s resize: 80 @ 10.
+            check: s cy Is: 9 Named: 'row shrink: a low cursor ends on the last row'.
+            check: (row: 9 Of: s) Is: 'PROMPT' Named: 'row shrink: text follows the cursor'.
+            s resize: 80 @ 25.
+            check: s cy Is: 19 Named: 'row grow: history comes back into view'.
+            check: (row: 19 Of: s) Is: 'PROMPT' Named: 'row grow: text follows the cursor'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
          testSplitSequences = ( |
              s.
             |
@@ -2263,12 +2331,17 @@ SlotsToOmit: parent prototype.
         
          testTab = ( |
              s.
-            | 
+            |
             s: newSession.
             s render: (ch: 9).
             check: s cursorPosition Is: 8 @ 0 Named: 'tab: to next 8-col stop'.
             s render: (ch: 9).
             check: s cursorPosition Is: 16 @ 0 Named: 'tab: to following stop'.
+            s: newSession.
+            s render: 'abcdefghij', (ch: 13), (ch: 9), 'X'.
+            check: (row: 0 Of: s) Is: 'abcdefghXj' Named: 'tab: does not erase what it passes'.
+            s render: (csi: '1;78H'), (ch: 9), (ch: 9).
+            check: s cursorPosition Is: 79 @ 0 Named: 'tab: stops at the right margin'.
             self).
         } | ) 
 
