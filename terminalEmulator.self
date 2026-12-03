@@ -3667,6 +3667,13 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         beginning_of_line = ( |
+            | tmuxSession insertHome. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
          'Comment: This is sent for escape key - override\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
         
          cancelTextChanges: evt = ( |
@@ -3675,10 +3682,55 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
+         'Category: keys\x7fComment: Cut only copies: the text on screen belongs to the shell.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         cut_cmd = ( |
+            | copy_cmd).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         deleteForward = ( |
+            | tmuxSession insertDelete. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         end_of_line = ( |
+            | tmuxSession insertEnd. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
          'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
         
          forward_char = ( |
             | tmuxSession insertRightArrow. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
+         'Category: keys\x7fComment: Control with a letter sends that control character to the shell rather than editing the text.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         handlePressWithControlDown: combo IfCannot: b = ( |
+             k.
+            |
+            k: combo nonmodifierKeyCap.
+            k isArrow ifTrue: [^ handleSmallArrowPress: combo IfCannot: b].
+            k isPrintable ifTrue: [tmuxSession insertControl: k character. ^ self].
+            resend.handlePressWithControlDown: combo IfCannot: b).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         handlePressWithNoModifiers: combo IfCannot: b = ( |
+             k.
+            |
+            k: combo nonmodifierKeyCap.
+            keyCaps oddballs pageUp   = k ifTrue: [tmuxSession insertPageUp.   ^ self].
+            keyCaps oddballs pageDown = k ifTrue: [tmuxSession insertPageDown. ^ self].
+            resend.handlePressWithNoModifiers: combo IfCannot: b).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
@@ -3718,6 +3770,18 @@ SlotsToOmit: parent prototype.
          'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: private'
         
          parent* = bootstrap stub -> 'traits' -> 'ui2_textField' -> ().
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
+         'Category: keys\x7fComment: Paste goes to the shell as if typed. The screen is only ever changed by what the shell writes back.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         paste_cmd = ( |
+             s.
+            |
+            s: (ui2_textBuffer contentsForWorld: world) asString copyMutable.
+            s mapBy: [|:c| '\n' = c ifTrue: ['\r'] False: [c]].
+            tmuxSession insertString: s.
+            self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
