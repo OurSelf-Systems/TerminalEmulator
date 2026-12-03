@@ -513,19 +513,28 @@ SlotsToOmit: parent prototype.
          connection <- bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> ().
         } | ) 
 
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: parsing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: parser state\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         charBuffer = bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'charBuffer' -> () From: ( |
-             {} = 'ModuleInfo: Creator: globals terminalEmulator session parent charBuffer.
-'.
-            | ) .
+         csiCurrent.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
-         'Category: internal state\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (terminalEmulator session charBuffer)'
+         'Category: parser state\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         incomingBuffer <- bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'charBuffer' -> ().
+         csiInter <- ''.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: parser state\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         csiParams <- sequence copyRemoveAll.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: parser state\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         csiPrefix <- ''.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
@@ -547,72 +556,16 @@ SlotsToOmit: parent prototype.
             self).
         } | ) 
 
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'charBuffer' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (\' \')'
-        
-         contents <- ' '.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'charBuffer' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         copy = ( |
-            | resend.copy contents: '').
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'charBuffer' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         get = ( |
-             c.
-            | c: contents first. contents: contents slice: 1 @ infinity. c).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'charBuffer' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         isEmpty = ( |
-            | contents isEmpty).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'charBuffer' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         parent* = bootstrap stub -> 'traits' -> 'clonable' -> ().
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'charBuffer' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         peek = ( |
-            | 
-            contents first).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'charBuffer' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         put: char = ( |
-            | 
-            contents: contents, char. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'charBuffer' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         putString: str = ( |
-            | 
-            contents: contents, str. self).
-        } | ) 
-
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
          'Category: parsing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         clearRenderer = ( |
-            | 
-            renderIgnoreFlagged: false.
-            renderIntermediateChars: ''.
-            renderParams: sequence copyRemoveAll.
+         beginCsi = ( |
+            |
+            csiPrefix: ''.
+            csiInter: ''.
+            csiParams: sequence copyRemoveAll.
+            csiCurrent: nil.
+            parseState: 2.
             self).
         } | ) 
 
@@ -634,6 +587,38 @@ SlotsToOmit: parent prototype.
             "now start background loop"
             c startUpdateLoop.
             c).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: parsing\x7fComment: Act on a complete CSI sequence. Anything not recognised is dropped.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         csiDispatch: c = ( |
+            |
+            csiInter isEmpty ifFalse: [^ self].
+            csiPrefix isEmpty ifFalse: [^ csiPrivateDispatch: c].
+            'm' = c ifTrue: [^ renderSGR: (p0: 0)].
+            ('H' = c) || ['f' = c] ifTrue: [^ renderCursorPosition: (p1: 1) @ (p1: 0)].
+            'K' = c ifTrue: [^ renderEraseInLine: (p0: 0)].
+            'J' = c ifTrue: [^ renderEraseInDisplay: (p0: 0)].
+            'A' = c ifTrue: [^ renderCursorUp: (p1: 0)].
+            'B' = c ifTrue: [^ renderCursorDown: (p1: 0)].
+            'C' = c ifTrue: [^ renderCursorForward: (p1: 0)].
+            'D' = c ifTrue: [^ renderCursorBack: (p1: 0)].
+            'G' = c ifTrue: [^ renderHorizontalPosition: (p1: 0)].
+            'd' = c ifTrue: [^ renderVerticalPosition: (p1: 0)].
+            'P' = c ifTrue: [^ renderDeleteCharacters: (p1: 0)].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: parsing\x7fComment: CSI sequences with a private marker such as ? or >.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         csiPrivateDispatch: c = ( |
+            |
+            '?' = csiPrefix ifFalse: [^ self].
+            'h' = c ifTrue: [csiParams do: [|:p| renderDECSET: (p ifNil: [0] IfNotNil: [p])]. ^ self].
+            'l' = c ifTrue: [csiParams do: [|:p| renderDECRST: (p ifNil: [0] IfNotNil: [p])]. ^ self].
+            self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
@@ -841,9 +826,141 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: parsing\x7fComment: Parameter i of the current CSI sequence, 0 if absent.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         p0: i = ( |
+             v.
+            |
+            i >= csiParams size ifTrue: [^ 0].
+            v: csiParams at: i.
+            v ifNil: [0] IfNotNil: [v]).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: parsing\x7fComment: Parameter i of the current CSI sequence, 1 if absent or zero.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         p1: i = ( |
+             v.
+            |
+            v: p0: i.
+            0 = v ifTrue: [1] False: [v]).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
          'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          parent* = bootstrap stub -> 'traits' -> 'clonable' -> ().
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: parsing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parseChar: c = ( |
+             b.
+            |
+            b: c asByte.
+            0 = parseState ifTrue: [^ parseGround: c Byte: b].
+            2 = parseState ifTrue: [^ parseCsi: c Byte: b].
+            1 = parseState ifTrue: [^ parseEscape: c Byte: b].
+            3 = parseState ifTrue: [^ parseString: c Byte: b].
+            4 = parseState ifTrue: [^ parseSkip: c Byte: b].
+            parseState: 0.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: parsing\x7fComment: C0 controls act the same in every state.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parseControl: b = ( |
+            |
+            10 = b ifTrue: [^ renderLineFeed].
+            13 = b ifTrue: [^ renderCarriageReturn].
+             8 = b ifTrue: [^ renderBackspace].
+             9 = b ifTrue: [^ renderHorizontalTabulation].
+            27 = b ifTrue: [parseState: 1. ^ self].
+             7 = b ifTrue: [^ renderBell].
+            (11 = b) || [12 = b] ifTrue: [^ renderLineFeed].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: parsing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parseCsi: c Byte: b = ( |
+            |
+            b < 32 ifTrue: [
+              (24 = b) || [26 = b] ifTrue: [parseState: 0. ^ self].
+              ^ parseControl: b].
+            (b >= 48) && [b <= 57] ifTrue: [
+              csiCurrent: (((csiCurrent ifNil: 0) * 10) + (b - 48)) min: 99999.
+              ^ self].
+            (59 = b) || [58 = b] ifTrue: [
+              csiParams addLast: csiCurrent.
+              csiCurrent: nil.
+              ^ self].
+            (b >= 60) && [b <= 63] ifTrue: [csiPrefix: c. ^ self].
+            (b >= 32) && [b <= 47] ifTrue: [csiInter: csiInter, c. ^ self].
+            (b >= 64) && [b <= 126] ifTrue: [
+              csiParams addLast: csiCurrent.
+              parseState: 0.
+              ^ csiDispatch: c].
+            127 = b ifTrue: [^ self].
+            parseState: 0.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: parsing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parseEscape: c Byte: b = ( |
+            |
+            b < 32 ifTrue: [
+              (24 = b) || [26 = b] ifTrue: [parseState: 0. ^ self].
+              ^ parseControl: b].
+            parseState: 0.
+            '[' = c ifTrue: [^ beginCsi].
+            (']' = c) || [('P' = c) || [('X' = c) || [('^' = c) || ['_' = c]]]] ifTrue: [
+              stringEsc: false.
+              parseState: 3.
+              ^ self].
+            (b >= 32) && [b <= 47] ifTrue: [parseState: 4. ^ self].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: parsing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parseGround: c Byte: b = ( |
+            |
+            b >= 32 ifTrue: [
+              b < 127 ifTrue: [^ renderPrintable: c].
+              ^ self].
+            parseControl: b).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: parsing\x7fComment: The byte after ESC ( and friends.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parseSkip: c Byte: b = ( |
+            |
+            parseState: 0.
+            b < 32 ifTrue: [^ parseControl: b].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: parsing\x7fComment: OSC, DCS and similar strings are consumed up to BEL or ST and ignored.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parseString: c Byte: b = ( |
+            |
+            stringEsc ifTrue: [
+              stringEsc: false.
+              '\\' = c ifTrue: [parseState: 0. ^ self].
+              parseState: 1.
+              ^ parseEscape: c Byte: b].
+            27 = b ifTrue: [stringEsc: true. ^ self].
+            (7 = b) || [(24 = b) || [26 = b]] ifTrue: [parseState: 0].
+            self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
@@ -874,15 +991,12 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: parsing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: parsing\x7fComment: Feed output from the shell through the parser. The parser keeps its state in the session, so a sequence may be split across any number of calls.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          render: str = ( |
-            | 
+            |
             str isEmpty ifTrue: [^ self].
-            [str isEmpty ifFalse: [(str copy replace: '\x1B' With: '^') printLine]].
-            incomingBuffer putString: str.
-            [incomingBuffer isEmpty] whileFalse: [
-              renderState: renderState dispatch: incomingBuffer To: self From: renderState]. 
+            str do: [|:c| parseChar: c].
             trimBuffer.
             self).
         } | ) 
@@ -1199,263 +1313,6 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: parsing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         states = bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> () From: ( |
-             {} = 'Comment: Basic structure is from:
-https://vt100.net/emu/dec_ansi_parser
-but only a small subset of codes have been
-implemented.\x7fModuleInfo: Creator: globals terminalEmulator session parent states.
-'.
-            | ) .
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         csiEntry = bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'csiEntry' -> () From: ( |
-             {} = 'ModuleInfo: Creator: globals terminalEmulator session parent states csiEntry.
-'.
-            | ) .
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'csiEntry' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         accumulate: buffer = ( |
-             x <- ''.
-            | 
-            [buffer peek isDigit] whileTrue: [x: x, buffer get].
-            x asInteger).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'csiEntry' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         action: buffer To: renderer = ( |
-             m.
-             n.
-            | 
-            buffer peek isDigit ifTrue: [n: accumulate: buffer].
-            [buffer peek asByte = 16r3B] whileTrue: [
-              buffer get.
-              m isNil ifTrue: [m: accumulate: buffer]
-                       False: [accumulate: buffer]].
-             match: buffer peek
-            X00_1A: [                renderer renderPrintable: buffer get.            ground]
-               X1B: [    buffer get.                                                  escape]
-            X1C_3E: [                renderer renderPrintable: buffer get.            ground]
-               X3F: ["?" buffer get.
-                         n: accumulate: buffer.
-                         'h' = buffer peek ifTrue: [ buffer get. renderer renderDECSET: n. ground]
-                                            False: [ 'l' = buffer peek
-                                                       ifTrue: [ buffer get. renderer renderDECRST: n. ground]
-                                                        False: [ "Error? Ignore." ground]]]
-            X40_42: [| c | c: buffer get.
-                         (c asByte = 16r41) ifTrue: [ renderer renderCursorUp: (n ifNil: 1).   ground]
-                          False: [(c asByte = 16r42) ifTrue: [ renderer renderCursorDown: (n ifNil: 1). ground]
-                                   False: [ renderer renderPrintable: c.                        ground]]]
-               X43: ["C" buffer get. renderer renderCursorForward: (n ifNil: 1).      ground]
-               X44: ["D" buffer get. renderer  renderCursorBack: (n ifNil: 1).        ground]
-            X45_47: [| c | c: buffer get.
-                         (c asByte = 16r47) ifTrue: [ renderer renderHorizontalPosition: (n ifNil: 1). ground]
-                          False: [ renderer renderPrintable: c.                       ground]]
-               X48: ["H" buffer get. renderer renderCursorPosition: (m ifNil: 1) @ (n ifNil: 1).  ground]
-               X49: [                renderer renderPrintable: buffer get.            ground]
-               X4A: ["J" buffer get. renderer renderEraseInDisplay: (n ifNil: 0).     ground]
-               X4B: ["K" buffer get. renderer renderEraseInLine: (n ifNil: 0).        ground]
-            X4C_6C: [| c | c: buffer get.
-                         (c asByte = 16r50) ifTrue: [ renderer renderDeleteCharacters: (n ifNil: 1). ground]
-                          False: [(c asByte = 16r64) ifTrue: [ renderer renderVerticalPosition: (n ifNil: 1). ground]
-                                   False: [ renderer renderPrintable: c.              ground]]]
-               X6D: ["m" buffer get. renderer renderSGR: n.                           ground]
-            X6E_FF: [                renderer renderPrintable: buffer get.            ground]).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'csiEntry' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         enter = ( |
-            | 
-            renderer clearRenderer).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'csiEntry' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         namespace* = bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> ().
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> () From: ( | {
-         'Category: support\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         shared = bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'shared' -> () From: ( |
-             {} = 'ModuleInfo: Creator: globals terminalEmulator session parent states shared.
-'.
-            | ) .
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'csiEntry' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         parent* = bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'shared' -> ().
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         escape = bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'escape' -> () From: ( |
-             {} = 'ModuleInfo: Creator: globals terminalEmulator session parent states escape.
-'.
-            | ) .
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'escape' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         action: buffer To: renderer = ( |
-             c.
-            | 
-            c: buffer get.
-             match: c
-            X00_1A: [renderer renderPrintable: c.            ground]
-               X1B: [                                        escape]
-            X1C_5A: [renderer renderPrintable: c.            ground]
-               X5B: [                                      csiEntry]
-            X5C_FF: [renderer renderPrintable: c.            ground]).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'escape' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         enter = ( |
-            | 
-            renderer clearRenderer).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'escape' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         namespace* = bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> ().
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'escape' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         parent* = bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'shared' -> ().
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         ground = bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'ground' -> () From: ( |
-             {} = 'ModuleInfo: Creator: globals terminalEmulator session parent states ground.
-'.
-            | ) .
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'ground' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         action: buffer To: renderer = ( |
-             c.
-             d.
-            | 
-            c: buffer get.
-             match: c
-            X00_06: [                                      ground]
-               X07: [renderer renderBell.                  ground]
-               X08: [renderer renderBackspace.             ground]
-               X09: [renderer renderHorizontalTabulation.  ground]
-               X0A: [renderer renderLineFeed.              ground]
-               X0B: [renderer renderLineFeed.              ground]
-               X0C: [renderer renderLineFeed.              ground]
-               X0D: [renderer renderCarriageReturn.        ground]
-            X0E_17: [                                      ground]
-               X18: [                                      ground]
-               X19: [                                      ground]
-               X1A: [                                      ground]
-               X1B: [                                      escape]
-            X1C_1F: [                                      ground]
-            X20_7F: [renderer renderPrintable: c.          ground]).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'ground' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         parent* = bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'shared' -> ().
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'shared' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         dispatch: buffer To: renderer From: state = ( |
-            | 
-            state = self 
-              ifTrue: [action: buffer To: renderer]
-               False: [| newState |
-                state exit.
-                enter.
-                newState: action: buffer To: renderer.
-                newState.
-                ]).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'shared' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         enter = ( |
-            | self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'shared' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         exit = ( |
-            | self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'shared' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         ignore = ( |
-            | self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'shared' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         namespace* = bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> ().
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'shared' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         parent* = bootstrap stub -> 'traits' -> 'oddball' -> ().
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'shared' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         undefinedSelector: sel Type: msgType Delegatee: del MethodHolder: mh Arguments: args = ( |
-             tokens.
-            | 
-            tokens: (sel asTokensSeparatedByCharactersIn: ':') asVector.
-            tokens first = 'match' ifFalse: [^ self].
-            (tokens slice: 1 @ infinity) do: [|:token. :i. t. c| 
-              t: token slice: 1 @ infinity.
-              c: args first asByte.
-              (t includes: '_')
-                ifTrue:[| min. max |
-                  min: ((t slice: 0  @ 2) hexAsIntegerIfFail: [^ self]).
-                  max: ((t slice: 3  @ 5) hexAsIntegerIfFail: [^ self]).
-                  (c >= min) && (c <= max) ifTrue: [^ (args at: i + 1) value]]
-                False: [
-                   c = (t hexAsIntegerIfFail: [^ self]) ifTrue: [^ (args at: i + 1) value]]].
-            self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
          'Category: history\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          trimBuffer = ( |
@@ -1482,6 +1339,12 @@ implemented.\x7fModuleInfo: Creator: globals terminalEmulator session parent sta
             s cursorPosition: cursorPosition x @ ((cursorPosition y - top) max: 0).
             publicState: s.
             self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: parser state\x7fComment: 0 ground, 1 escape, 2 CSI, 3 string (OSC, DCS...), 4 one more byte to skip\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parseState <- 0.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
@@ -1515,27 +1378,9 @@ implemented.\x7fModuleInfo: Creator: globals terminalEmulator session parent sta
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
-         'Category: internal state\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (false)'
+         'Category: parser state\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         renderIgnoreFlagged <- bootstrap stub -> 'globals' -> 'false' -> ().
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
-         'Category: internal state\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (\'\')'
-        
-         renderIntermediateChars <- ''.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
-         'Category: internal state\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (sequence copyRemoveAll)'
-        
-         renderParams <- sequence copyRemoveAll.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
-         'Category: internal state\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (terminalEmulator session states ground)'
-        
-         renderState <- bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'states' -> 'ground' -> ().
+         stringEsc <- bootstrap stub -> 'globals' -> 'false' -> ().
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
@@ -1970,9 +1815,8 @@ SlotsToOmit: parent prototype.
         
          newSession = ( |
              s.
-            | 
+            |
             s: terminalEmulator session copy.
-            s incomingBuffer: terminalEmulator session parent charBuffer copy.
             s rawContents: terminalEmulator buffer copy.
             s rawContents size: 80 @ 25.
             s rawContentsView: 25.
@@ -1996,7 +1840,7 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: assertions\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         passCount <- 54.
+         passCount <- 0.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
@@ -2035,13 +1879,14 @@ SlotsToOmit: parent prototype.
          'Category: running\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          runAll = ( |
-            | 
+            |
             testPrintable. testCursorForwardBack. testCursorPosition. testCarriageReturn.
             testLineFeed. testTab. testBackspace. testAutowrap. testBell.
             testEraseInLine. testEraseInDisplay.
             testCursorUpDown. testDECPrivateModeNoGarbage. testInsertEscape. testInsertEnter.
             testDeleteCharacters. testBrokerCommand. testResize. testResizeEdges. testViewString.
             testHorizontalVerticalPosition. testDeferredWrap.
+            testSplitSequences. testIgnoredSequences.
             self).
         } | ) 
 
@@ -2277,6 +2122,30 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
+         testIgnoredSequences = ( |
+             s.
+            |
+            s: newSession.
+            s render: esc, ']0;my title', (ch: 7), 'a'.
+            s render: esc, ']2;other', esc, '\\', 'b'.
+            s render: esc, '(B', esc, ')0', esc, '=', esc, '>', 'c'.
+            s render: (csi: '?1;2;2004h'), (csi: '>4;2m'), (csi: '1;32;48;5;196m'), 'd'.
+            s render: (csi: '2 q'), (csi: '!p'), (csi: '99y'), 'e'.
+            s render: esc, 'P1$r0m', esc, '\\', 'f'.
+            s render: (ch: 127), (ch: 0), 'g'.
+            check: (trimRight: (rowOf: s At: 0)) Is: 'abcdefg' Named: 'ignored: unsupported sequences leave no garbage'.
+            s: newSession.
+            s render: esc, '[12', (ch: 24), 'x'.
+            check: (trimRight: (rowOf: s At: 0)) Is: 'x' Named: 'ignored: CAN aborts a sequence'.
+            s: newSession.
+            s render: esc, '[1', (ch: 13), 'C'.
+            check: s cursorPosition Is: 1 @ 0 Named: 'controls inside a CSI sequence still act'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
          testInsertEnter = ( |
              s.
             | 
@@ -2365,6 +2234,27 @@ SlotsToOmit: parent prototype.
             check: s rawContents height Is: 60 Named: 'resize grows buffer to view height'.
             s renderCursorPosition: 1 @ 1.
             check: s cursorPosition Is: 0 @ 0 Named: 'home after view-grow stays on screen, not above top'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         testSplitSequences = ( |
+             s.
+            |
+            s: newSession.
+            s render: 'ab', esc. s render: '[5C'. s render: 'X'.
+            check: s cursorPosition Is: 8 @ 0 Named: 'split: ESC then the rest'.
+            s: newSession.
+            s render: esc, '[1'. s render: '0;'. s render: '5'. s render: 'H'.
+            check: s cursorPosition Is: 4 @ 9 Named: 'split: CSI parameters across four reads'.
+            s: newSession.
+            s render: esc, '[?2'. s render: '5l'. s render: 'Y'.
+            check: (trimRight: (rowOf: s At: 0)) Is: 'Y' Named: 'split: private mode across reads'.
+            s: newSession.
+            s render: esc, ']0;ti'. s render: 'tle', (ch: 7), 'Z'.
+            check: (trimRight: (rowOf: s At: 0)) Is: 'Z' Named: 'split: OSC across reads'.
             self).
         } | ) 
 
