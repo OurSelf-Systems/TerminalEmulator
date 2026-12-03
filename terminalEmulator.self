@@ -814,7 +814,6 @@ SlotsToOmit: parent prototype.
               y0 to: y1 Do: [|:y| drawRow: (st rows at: y) Attrs: (st attrs at: y) Y: y On: c].
               drawSelectionOf: st On: c.
               drawCursorOf: st On: c.
-              drawScrollThumbOf: st On: c.
               drawResizeCornerOn: c].
             self).
         } | ) 
@@ -857,6 +856,30 @@ SlotsToOmit: parent prototype.
               v: 8 + (i * 10).
               p at: 232 + i Put: (paintRed: v Green: v Blue: v)].
             p).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: scrolling\x7fComment: Make my scroll bar: a sliderMorph in a frame, to be put beside me. It shows where the view is in the history and can be dragged.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         buildScrollBar = ( |
+             f.
+             s.
+            |
+            s: sliderMorph copyTransparent.
+            s sliderColor: paint named: 'gray'.
+            s maxValue: 1.0.
+            s myValue: 0.0.
+            s sliderProportionalLength: 1.0.
+            s target: self.
+            s selector: 'scrollTo:'.
+            slider: s.
+            f: frameMorph copyTransparent.
+            f borderWidth: 2.
+            f frameStyle: frameMorph flatStyle.
+            f beShrinkWrapHorizontally.
+            f beFlexibleVertically.
+            f addMorphLast: s.
+            f).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
@@ -953,7 +976,6 @@ SlotsToOmit: parent prototype.
             n: st rows size.
             (n != old rows size) || [(st rows at: 0) size != (old rows at: 0) size] ifTrue: [^ changed].
             (st topRow != old topRow) && [hasSelection] ifTrue: [^ changed].
-            (st viewOffset != old viewOffset) || [st historySize != old historySize] ifTrue: [^ changed].
             oc: old cursorPosition y + old viewOffset.
             nc: st cursorPosition y + st viewOffset.
             curMoved: (old cursorPosition != st cursorPosition) || [(old cursorVisible != st cursorVisible) || [oc != nc]].
@@ -1081,26 +1103,6 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: drawing\x7fComment: The scroll bar on the right edge, always showing: the thumb is the part of the history and screen that is in view.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         drawScrollThumbOf: st On: c = ( |
-             h.
-             left.
-             th.
-             top.
-             total.
-            |
-            h: (bounds size y - resizeCornerSize) - 4.
-            left: (bounds size x - scrollBarWidth) + 1.
-            total: st historySize + st rows size.
-            c fillRectangle: ((left @ 1) ## ((scrollBarWidth - 2) @ h)) Color: (paint named: 'lightGray').
-            th: ((h * st rows size) / total) max: 8.
-            top: ((h - th) * (st historySize - st viewOffset)) / ((total - st rows size) max: 1).
-            c fillRectangle: ((left @ (1 + top)) ## ((scrollBarWidth - 2) @ th)) Color: (paint named: 'gray').
-            self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
          'Category: drawing\x7fComment: Selected text is shown with the default colours swapped.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          drawSelectionOf: st On: c = ( |
@@ -1154,7 +1156,7 @@ SlotsToOmit: parent prototype.
         
          gridFor: sz = ( |
             |
-            ((((sz x - (2 * margin)) - scrollBarWidth) / cellWidth) max: 20) @
+            (((sz x - (2 * margin)) / cellWidth) max: 20) @
             (((sz y - (2 * margin)) / cellHeight) max: 4)).
         } | ) 
 
@@ -1324,7 +1326,7 @@ SlotsToOmit: parent prototype.
              g.
             |
             g: gridSize.
-            (((g x * cellWidth) + (2 * margin)) + scrollBarWidth) @ ((g y * cellHeight) + (2 * margin))).
+            ((g x * cellWidth) + (2 * margin)) @ ((g y * cellHeight) + (2 * margin))).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
@@ -1387,16 +1389,20 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: metrics\x7fComment: Width of the strip on the right edge that holds the scroll bar.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         scrollBarWidth = 7.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
          'Category: scrolling\x7fComment: Scroll n rows back into history, or forward if n is negative.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          scrollBy: n = ( |
             | session scrollViewBy: n. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: scrolling\x7fComment: Sent by the scroll bar: 1.0 is the oldest history and 0.0 the screen.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         scrollTo: v = ( |
+             st.
+            |
+            st: session publicState.
+            scrollBy: (v * st historySize) asInteger - st viewOffset).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
@@ -1482,6 +1488,7 @@ SlotsToOmit: parent prototype.
             (st _Eq: shown) ifTrue: [^ self].
             old: shown.
             shown: st.
+            updateSliderFor: st.
             titleTarget ifNotNil: [
               st title isEmpty not && [st title != titleTarget label] ifTrue: [titleTarget label: st title]].
             (0 = dragMode) && [hasSelection && [selectedText != selSnapshot]] ifTrue: [
@@ -1498,6 +1505,23 @@ SlotsToOmit: parent prototype.
             fontSpec copyName: terminalEmulator preferences fontName
                          Size: terminalEmulator preferences fontSize
                         Style: '').
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: scrolling\x7fComment: Set the scroll bar from a published view.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         updateSliderFor: st = ( |
+             len.
+             v.
+            |
+            slider ifNil: [^ self].
+            v: (0 = st historySize ifTrue: [0.0] False: [st viewOffset asFloat / st historySize]).
+            len: st rows size asFloat / (st rows size + st historySize).
+            (v = slider myValue) && [len = slider sliderProportionalLength] ifTrue: [^ self].
+            slider myValue: v.
+            slider sliderProportionalLength: len.
+            slider changed.
+            self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
@@ -1547,6 +1571,12 @@ SlotsToOmit: parent prototype.
          'Category: terminal state\x7fComment: The published state of the session that is currently drawn.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          shown.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: terminal state\x7fComment: The sliderMorph that is my scroll bar, or nil.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         slider.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
@@ -3651,6 +3681,7 @@ SlotsToOmit: parent prototype.
              cm.
              m.
              rm.
+             row.
             |
             m: resend.copy.
             m borderWidth: 3.
@@ -3659,12 +3690,17 @@ SlotsToOmit: parent prototype.
             cm addMorphLast: terminalEmulator morphLabel copyOn: m.
             m textPane: terminalEmulator screenMorph copyOnNewSessionForShell: preferredShell.
             m textPane titleTarget: m titleMorph.
+            row: rowMorph copy color: paint named: 'transparent'.
+            row borderWidth: 0.
+            row addMorphLast: m textPane.
+            row addMorphLast: m textPane buildScrollBar.
+            row beShrinkWrap.
             rm: frameMorph copy.
             rm color: paint named: 'outlinerGray'.
             rm frameStyle: rm insetBezelStyle.
             rm borderWidth: 3.
             rm addMorphLast: m buildMenuBar.
-            rm addMorphLast: m textPane.
+            rm addMorphLast: row.
             cm addMorphLast: rm.
             cm borderWidth: 0.
             cm beShrinkWrap.
@@ -4841,6 +4877,17 @@ SlotsToOmit: parent prototype.
             m pageForward.
             m step.
             check: m shown viewOffset Is: 0 Named: 'scrollback: page forward returns'.
+            m buildScrollBar.
+            m slider value: 1.0.
+            m step.
+            check: m shown viewOffset Is: 16 Named: 'scrollback: the scroll bar at the top shows the oldest history'.
+            check: m slider sliderProportionalLength < 1.0 Named: 'scrollback: the scroll bar thumb shrinks with history'.
+            m slider value: 0.0.
+            m step.
+            check: m shown viewOffset Is: 0 Named: 'scrollback: the scroll bar at the bottom shows the screen'.
+            m pageBack.
+            m step.
+            check: m slider value Is: 1.0 Named: 'scrollback: the scroll bar follows other scrolling'.
             self).
         } | ) 
 

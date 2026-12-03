@@ -34,7 +34,7 @@ too, and is dropped only when the text under it changes. Alt with a key sends
 ESC and then the key.
 
 The mouse wheel, or shift with page up and page down, scrolls back through the
-history; the bar on the right edge shows where the view is. While scrolled
+history, as does dragging the scroll bar on the right. While scrolled
 back the view stays where it is as output arrives, and typing returns to the
 screen.
 
