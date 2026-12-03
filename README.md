@@ -34,8 +34,9 @@ too, and is dropped only when the text under it changes. Alt with a key sends
 ESC and then the key.
 
 The mouse wheel, or shift with page up and page down, scrolls back through the
-history. While scrolled back the view stays where it is as output arrives, a
-bar on the right edge shows the position, and typing returns to the screen.
+history; the bar on the right edge shows where the view is. While scrolled
+back the view stays where it is as output arrives, and typing returns to the
+screen.
 
 Preferences, all in `terminalEmulator preferences`:
 

@@ -953,8 +953,7 @@ SlotsToOmit: parent prototype.
             n: st rows size.
             (n != old rows size) || [(st rows at: 0) size != (old rows at: 0) size] ifTrue: [^ changed].
             (st topRow != old topRow) && [hasSelection] ifTrue: [^ changed].
-            ((st viewOffset > 0) || [old viewOffset > 0]) &&
-            [(st viewOffset != old viewOffset) || [st historySize != old historySize]] ifTrue: [^ changed].
+            (st viewOffset != old viewOffset) || [st historySize != old historySize] ifTrue: [^ changed].
             oc: old cursorPosition y + old viewOffset.
             nc: st cursorPosition y + st viewOffset.
             curMoved: (old cursorPosition != st cursorPosition) || [(old cursorVisible != st cursorVisible) || [oc != nc]].
@@ -1082,17 +1081,22 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: drawing\x7fComment: While the view is scrolled back, a bar on the right edge shows where it is in the history.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: drawing\x7fComment: The scroll bar on the right edge, always showing: the thumb is the part of the history and screen that is in view.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          drawScrollThumbOf: st On: c = ( |
              h.
+             left.
+             th.
+             top.
              total.
             |
-            st viewOffset > 0 ifFalse: [^ self].
-            h: bounds size y.
+            h: (bounds size y - resizeCornerSize) - 4.
+            left: (bounds size x - scrollBarWidth) + 1.
             total: st historySize + st rows size.
-            c fillRectangle: (((bounds size x - 4) @ ((h * (st historySize - st viewOffset)) / total)) ## (4 @ (((h * st rows size) / total) max: 8)))
-                      Color: (paint named: 'gray').
+            c fillRectangle: ((left @ 1) ## ((scrollBarWidth - 2) @ h)) Color: (paint named: 'lightGray').
+            th: ((h * st rows size) / total) max: 8.
+            top: ((h - th) * (st historySize - st viewOffset)) / ((total - st rows size) max: 1).
+            c fillRectangle: ((left @ (1 + top)) ## ((scrollBarWidth - 2) @ th)) Color: (paint named: 'gray').
             self).
         } | ) 
 
@@ -1150,7 +1154,7 @@ SlotsToOmit: parent prototype.
         
          gridFor: sz = ( |
             |
-            (((sz x - (2 * margin)) / cellWidth) max: 20) @
+            ((((sz x - (2 * margin)) - scrollBarWidth) / cellWidth) max: 20) @
             (((sz y - (2 * margin)) / cellHeight) max: 4)).
         } | ) 
 
@@ -1320,7 +1324,7 @@ SlotsToOmit: parent prototype.
              g.
             |
             g: gridSize.
-            ((g x * cellWidth) + (2 * margin)) @ ((g y * cellHeight) + (2 * margin))).
+            (((g x * cellWidth) + (2 * margin)) + scrollBarWidth) @ ((g y * cellHeight) + (2 * margin))).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
@@ -1380,6 +1384,12 @@ SlotsToOmit: parent prototype.
          resizePoint: p = ( |
             |
             gridSize: (gridFor: p - globalBounds origin)).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: metrics\x7fComment: Width of the strip on the right edge that holds the scroll bar.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         scrollBarWidth = 7.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
