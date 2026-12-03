@@ -22,7 +22,8 @@ Open a terminal from the desktop background menu ("New Unix Terminal"), or with:
 
     terminalEmulator terminalMorph launch.
 
-Click in the terminal to give it the keyboard: the cursor is a solid block
+The terminal is a ui2 window: the arrow in its title bar collapses it to just
+the title and the X closes it and ends the shell. Click in the terminal to give it the keyboard: the cursor is a solid block
 while it has it and an outline otherwise. Drag the triangle below the scroll bar,
 in the bottom right corner, to resize; the terminal snaps to whole character cells and tells the
 shell its new size.
