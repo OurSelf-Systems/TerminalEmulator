@@ -29,8 +29,13 @@ shell its new size.
 
 Drag across text to select it, or double-click a word. Copy and paste are on
 the middle button menu and the usual keys; paste sends the clipboard to the
-shell as if typed. A selection is dropped when the screen changes under it.
-Alt with a key sends ESC and then the key.
+shell as if typed. A selection stays on its text as it scrolls, into history
+too, and is dropped only when the text under it changes. Alt with a key sends
+ESC and then the key.
+
+The mouse wheel, or shift with page up and page down, scrolls back through the
+history. While scrolled back the view stays where it is as output arrives, a
+bar on the right edge shows the position, and typing returns to the screen.
 
 Preferences, all in `terminalEmulator preferences`:
 
@@ -49,7 +54,9 @@ A session can also be driven without the morph:
     s publicState contents printLine.
 
 The published state also has `rows` and `attrs` (the colour and style of every
-cell), `cursorPosition`, `cursorVisible` and `title`.
+cell), `cursorPosition`, `cursorVisible` and `title`, and `topRow`, `viewOffset`
+and `historySize` to say where the view is in the history. `scrollViewBy:` and
+`scrollViewToBottom` move it.
     s disconnect.
 
 ## What it emulates
@@ -71,9 +78,8 @@ programs:
 - UTF-8 and the DEC line drawing set
 - resizing, passed on to the shell, and 1000 lines of history
 
-Not supported: italic, blink and other lesser text attributes, mouse reporting,
-scrolling back through history, and characters outside
-ASCII. The display shows only ASCII, so
+Not supported: italic, blink and other lesser text attributes, mouse reporting, and
+characters outside ASCII. The display shows only ASCII, so
 accented letters lose their accents, box drawing becomes `+`, `-` and `|`, and
 anything else becomes `?`; each still fills the right number of cells.
 

@@ -179,7 +179,7 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
         
          copy = ( |
             |
-            (clone rawContents: sequence copyRemoveAll) rawAttrs: sequence copyRemoveAll).
+            ((clone rawContents: sequence copyRemoveAll) rawAttrs: sequence copyRemoveAll) trimmed: 0).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
@@ -354,7 +354,15 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
         
          trimTop: l = ( |
             |
-            l do: [rawContents removeFirst. rawAttrs removeFirst]. self).
+            l do: [rawContents removeFirst. rawAttrs removeFirst].
+            trimmed: trimmed + l.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
+         'Category: rows\x7fComment: How many rows have been dropped from the top so far. A row keeps the same number, this count plus its index, for as long as it is in the buffer.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         trimmed <- 0.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'buffer' -> () From: ( | {
@@ -490,14 +498,18 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
-         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: keys\x7fComment: Page up and page down go to the shell\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          handlePressWithNoModifiers: combo IfCannot: b = ( |
              k.
             |
             k: combo nonmodifierKeyCap.
-            keyCaps oddballs pageUp   = k ifTrue: [session insertPageUp.   ^ self].
-            keyCaps oddballs pageDown = k ifTrue: [session insertPageDown. ^ self].
+            keyCaps oddballs pageUp = k ifTrue: [
+              combo shiftIsDown ifTrue: [morph pageBack] False: [session insertPageUp].
+              ^ self].
+            keyCaps oddballs pageDown = k ifTrue: [
+              combo shiftIsDown ifTrue: [morph pageForward] False: [session insertPageDown].
+              ^ self].
             resend.handlePressWithNoModifiers: combo IfCannot: b).
         } | ) 
 
@@ -772,19 +784,37 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: drawing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: size\x7fComment: Column @ row number of the cell under a point given relative to my top left corner.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         absCellAt: pt = ( |
+             p.
+            |
+            p: cellAt: pt.
+            p x @ (p y + shown topRow)).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: drawing\x7fComment: Only the rows inside the area being redrawn are drawn.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          baseDrawOn: aCanvas = ( |
+             c.
              st.
+             y0 <- 0.
+             y1.
             |
             aCanvas fillRectangle: baseBounds Color: terminalEmulator preferences background.
             st: shown.
             st ifNil: [^ self].
-            aCanvas withClip: baseBounds Do: [| c |
-              c: aCanvas copyOffset: position.
-              st rows do: [|:row. :y| drawRow: row Attrs: (st attrs at: y) Y: y On: c].
+            c: aCanvas copyOffset: position.
+            y1: st rows size - 1.
+            aCanvas redrawBox ifNil: [] IfNotNil: [|:box|
+              y0: ((((box top    - c offset y) - margin) / cellHeight) floor asInteger) max: 0.
+              y1: ((((box bottom - c offset y) - margin) / cellHeight) floor asInteger) min: y1].
+            aCanvas withClip: baseBounds Do: [
+              y0 to: y1 Do: [|:y| drawRow: (st rows at: y) Attrs: (st attrs at: y) Y: y On: c].
               drawSelectionOf: st On: c.
               drawCursorOf: st On: c.
+              drawScrollThumbOf: st On: c.
               drawResizeCornerOn: c].
             self).
         } | ) 
@@ -910,6 +940,48 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: drawing\x7fComment: Ask for a redraw of just the rows that differ between two views, or of everything when too much differs to tell.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         damageFrom: old To: st = ( |
+             curMoved.
+             n.
+             nc.
+             oc.
+             runStart.
+            |
+            old ifNil: [^ changed].
+            n: st rows size.
+            (n != old rows size) || [(st rows at: 0) size != (old rows at: 0) size] ifTrue: [^ changed].
+            (st topRow != old topRow) && [hasSelection] ifTrue: [^ changed].
+            ((st viewOffset > 0) || [old viewOffset > 0]) &&
+            [(st viewOffset != old viewOffset) || [st historySize != old historySize]] ifTrue: [^ changed].
+            oc: old cursorPosition y + old viewOffset.
+            nc: st cursorPosition y + st viewOffset.
+            curMoved: (old cursorPosition != st cursorPosition) || [(old cursorVisible != st cursorVisible) || [oc != nc]].
+            0 to: n - 1 Do: [|:y. d|
+              d: ((st rows at: y) != (old rows at: y)) || [(st attrs at: y) != (old attrs at: y)].
+              d: d || [curMoved && [(y = oc) || [y = nc]]].
+              d ifTrue: [runStart ifNil: [runStart: y]]
+                 False: [runStart ifNotNil: [damageRows: runStart To: y - 1. runStart: nil]]].
+            runStart ifNotNil: [damageRows: runStart To: n - 1].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: drawing\x7fComment: Ask for rows y0 to y1 to be redrawn.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         damageRows: y0 To: y1 = ( |
+            |
+            isInWorld ifFalse: [^ self].
+            damagedLeft: 0
+                  Right: bounds size x
+                    Top: (margin + (y0 * cellHeight)) - 1
+                 Bottom: (margin + ((y1 + 1) * cellHeight)) + 1
+                   From: self.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
          'Category: connecting\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          disconnect = ( |
@@ -921,20 +993,22 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: drawing\x7fComment: A solid block when I have the keyboard, an outline when I do not, nothing when the program has hidden the cursor or the shell has gone.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: drawing\x7fComment: A solid block when I have the keyboard, an outline when I do not, nothing when the program has hidden the cursor, the shell has gone, or the view is scrolled past it.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          drawCursorOf: st On: c = ( |
              p.
              r.
+             y.
             |
             st cursorVisible ifFalse: [^ self].
             session ended ifTrue: [^ self].
             p: st cursorPosition.
-            (p y < st rows size) && [p x < (st rows at: p y) size] ifFalse: [^ self].
-            r: ((margin + (p x * cellWidth)) @ (margin + (p y * cellHeight))) ## (cellWidth @ cellHeight).
+            y: p y + st viewOffset.
+            (y < st rows size) && [p x < (st rows at: y) size] ifFalse: [^ self].
+            r: ((margin + (p x * cellWidth)) @ (margin + (y * cellHeight))) ## (cellWidth @ cellHeight).
             hasFocus ifFalse: [^ c rectangle: r Color: terminalEmulator preferences foreground].
             c fillRectangle: r Color: terminalEmulator preferences foreground.
-            drawText: (st rows at: p y) From: p x To: p x + 1 Y: p y
+            drawText: (st rows at: y) From: p x To: p x + 1 Y: y
                 FontSpec: textFontSpec
                 Color: terminalEmulator preferences background On: c.
             self).
@@ -1008,6 +1082,21 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: drawing\x7fComment: While the view is scrolled back, a bar on the right edge shows where it is in the history.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         drawScrollThumbOf: st On: c = ( |
+             h.
+             total.
+            |
+            st viewOffset > 0 ifFalse: [^ self].
+            h: bounds size y.
+            total: st historySize + st rows size.
+            c fillRectangle: (((bounds size x - 4) @ ((h * (st historySize - st viewOffset)) / total)) ## (4 @ (((h * st rows size) / total) max: 8)))
+                      Color: (paint named: 'gray').
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
          'Category: drawing\x7fComment: Selected text is shown with the default colours swapped.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          drawSelectionOf: st On: c = ( |
@@ -1077,8 +1166,10 @@ SlotsToOmit: parent prototype.
         
          gridSize: g = ( |
             |
-            session resize: g.
-            session publish.
+            session stateLock protect: [
+              session viewRow: nil.
+              session resize: g.
+              session publish].
             shown: session publicState.
             fitToGrid.
             changed.
@@ -1145,8 +1236,9 @@ SlotsToOmit: parent prototype.
             [(x0 > 0) && [' ' != (row at: x0 - 1)]] whileTrue: [x0: x0 - 1].
             x1: p x.
             [(x1 < (row size - 1)) && [' ' != (row at: x1 + 1)]] whileTrue: [x1: x1 + 1].
-            selAnchor: x0 @ p y.
-            selEnd: x1 @ p y.
+            selAnchor: x0 @ (p y + shown topRow).
+            selEnd: x1 @ (p y + shown topRow).
+            selSnapshot: selectedText.
             changed.
             self).
         } | ) 
@@ -1161,7 +1253,7 @@ SlotsToOmit: parent prototype.
               ifTrue: [dragMode: 2]
                False: [
                 dragMode: 1.
-                selAnchor: cellAt: evt cursorPoint - globalPosition.
+                selAnchor: absCellAt: evt cursorPoint - globalPosition.
                 selEnd: nil].
             evt sourceHand subscribeUntilAllUp: self.
             changed.
@@ -1173,6 +1265,7 @@ SlotsToOmit: parent prototype.
         
          leftMouseUp: evt = ( |
             |
+            1 = dragMode ifTrue: [selSnapshot: selectedText].
             dragMode: 0.
             self).
         } | ) 
@@ -1210,7 +1303,7 @@ SlotsToOmit: parent prototype.
              p.
             |
             1 = dragMode ifTrue: [
-              p: cellAt: evt cursorPoint - globalPosition.
+              p: absCellAt: evt cursorPoint - globalPosition.
               selEnd isNotNil || [p != selAnchor] ifTrue: [selEnd: p. changed].
               ^ self].
             2 = dragMode ifTrue: [
@@ -1228,6 +1321,20 @@ SlotsToOmit: parent prototype.
             |
             g: gridSize.
             ((g x * cellWidth) + (2 * margin)) @ ((g y * cellHeight) + (2 * margin))).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: scrolling\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         pageBack = ( |
+            | scrollBy: (gridSize y - 1) max: 1).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: scrolling\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         pageForward = ( |
+            | scrollBy: ((gridSize y - 1) max: 1) negate).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
@@ -1276,6 +1383,13 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: scrolling\x7fComment: Scroll n rows back into history, or forward if n is negative.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         scrollBy: n = ( |
+            | session scrollViewBy: n. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
          'Category: selection\x7fComment: The first selected cell.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          selFirst = ( |
@@ -1290,7 +1404,7 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: selection\x7fComment: Call the block with each selected row and the range of columns, x0 up to x1, selected in it.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: selection\x7fComment: Call the block with each selected row that is in view (its place on the screen, not its number) and the range of columns, x0 up to x1, selected in it.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          selectedRowsOf: st Do: blk = ( |
              a.
@@ -1299,28 +1413,37 @@ SlotsToOmit: parent prototype.
             hasSelection ifFalse: [^ self].
             a: selFirst.
             b: selLast.
-            a y to: (b y min: st rows size - 1) Do: [|:y. row. x0. x1|
+            (a y max: st topRow) to: (b y min: (st topRow + st rows size) - 1) Do: [|:n. row. x0. x1. y|
+              y: n - st topRow.
               row: st rows at: y.
-              x0: (y = a y ifTrue: [a x] False: [0]).
-              x1: (y = b y ifTrue: [b x + 1] False: [row size]) min: row size.
+              x0: (n = a y ifTrue: [a x] False: [0]).
+              x1: (n = b y ifTrue: [b x + 1] False: [row size]) min: row size.
               x0 < x1 ifTrue: [blk value: y With: x0 With: x1]].
             self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: selection\x7fComment: The selected text. Rows lose their trailing blanks and are joined with newlines.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: selection\x7fComment: The selected text, whether or not it is in view. Rows lose their trailing blanks and are joined with newlines.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          selectedText = ( |
-             last <- -1.
+             a.
+             b.
+             first <- bootstrap stub -> 'globals' -> 'true' -> ().
              r <- ''.
             |
-            selectedRowsOf: shown Do: [|:y. :x0. :x1. line. n|
-              line: (shown rows at: y) copyFrom: x0 UpTo: x1.
-              n: line size.
-              [(n > 0) && [' ' = (line at: n - 1)]] whileTrue: [n: n - 1].
-              last >= 0 ifTrue: [r: r, '\n'].
-              r: r, (line copyFrom: 0 UpTo: n).
-              last: y].
+            hasSelection ifFalse: [^ ''].
+            a: selFirst.
+            b: selLast.
+            a y to: b y Do: [|:n. row. x0. x1. k|
+              row: session rowTextAtRow: n.
+              row ifNotNil: [
+                x0: (n = a y ifTrue: [a x] False: [0]) min: row size.
+                x1: (n = b y ifTrue: [b x + 1] False: [row size]) min: row size.
+                k: x1.
+                [(k > x0) && [' ' = (row at: k - 1)]] whileTrue: [k: k - 1].
+                first ifFalse: [r: r, '\n'].
+                first: false.
+                r: r, (row copyFrom: x0 UpTo: k)]].
             r).
         } | ) 
 
@@ -1339,19 +1462,22 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: connecting\x7fComment: Redraw when the session has published a new screen. A selection does not survive the screen changing under it.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: connecting\x7fComment: When the session has published a new view, redraw the rows that differ from what is showing.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          step = ( |
+             old.
              st.
             |
             st: session publicState.
             (st _Eq: shown) ifTrue: [^ self].
+            old: shown.
             shown: st.
-            0 = dragMode ifTrue: [selEnd: nil].
             titleTarget ifNotNil: [
               st title isEmpty not && [st title != titleTarget label] ifTrue: [titleTarget label: st title]].
-            changed.
-            self).
+            (0 = dragMode) && [hasSelection && [selectedText != selSnapshot]] ifTrue: [
+              selEnd: nil.
+              ^ changed].
+            damageFrom: old To: st).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
@@ -1364,6 +1490,18 @@ SlotsToOmit: parent prototype.
                         Style: '').
         } | ) 
 
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: scrolling\x7fComment: The mouse wheel scrolls through history.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         wheelMovedInY: evt = ( |
+             d.
+            |
+            d: evt wheelDelta.
+            0 = d ifTrue: [^ self].
+            scrollBy: (d > 0 ifTrue: [(d ceil asInteger) max: 1] False: [(d floor asInteger) min: -1]).
+            self).
+        } | ) 
+
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
          'Category: filing out\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
@@ -1372,15 +1510,21 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
-         'Category: mouse state\x7fComment: The cell where the selection was started, or nil.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: mouse state\x7fComment: Column @ row number of the cell where the selection was started, or nil. Row numbers are those of the session, so a selection stays on its text as it scrolls.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          selAnchor.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
-         'Category: mouse state\x7fComment: The cell the selection was dragged to, or nil when nothing is selected.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: mouse state\x7fComment: Column @ row number of the cell the selection was dragged to, or nil when nothing is selected.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          selEnd.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: mouse state\x7fComment: The selected text as it was when the selection was made. The selection is dropped if the text under it changes.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         selSnapshot <- ''.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
@@ -1980,6 +2124,7 @@ SlotsToOmit: parent prototype.
         
          initializeSize: aSize = ( |
             |
+            stateLock: lock copy.
             rawContents: buffer copy.
             rawContents size: aSize.
             rawContentsView: aSize y.
@@ -1991,6 +2136,7 @@ SlotsToOmit: parent prototype.
             altSavedCursor: nil.
             savedCursor: nil.
             savedAttr: 0.
+            viewRow: nil.
             title: ''.
             ended: false.
             dirty: true.
@@ -2073,10 +2219,11 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: inserting\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: inserting\x7fComment: Send to the shell. Typing brings the view back to the screen.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          insertKey: k = ( |
             |
+            scrollViewToBottom.
             connection write: k IfFail: [].
             self).
         } | ) 
@@ -2457,6 +2604,12 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'publicStatePrototype' -> () From: ( | {
+         'Category: public state\x7fComment: How many rows of history there are above the screen.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         historySize <- 0.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'publicStatePrototype' -> () From: ( | {
          'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          parent* = bootstrap stub -> 'traits' -> 'clonable' -> ().
@@ -2474,8 +2627,20 @@ SlotsToOmit: parent prototype.
          title <- ''.
         } | ) 
 
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'publicStatePrototype' -> () From: ( | {
+         'Category: public state\x7fComment: The number of the row shown first. Row numbers count from the start of the session and never change for a given row.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         topRow <- 0.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> 'publicStatePrototype' -> () From: ( | {
+         'Category: public state\x7fComment: How many rows the view is scrolled back from the screen\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         viewOffset <- 0.
+        } | ) 
+
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: update loop\x7fComment: Make a copy of the current screen, attributes and cursor available to the morph.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: update loop\x7fComment: Make a copy of the rows in view, their attributes and the cursor available to the morph.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          publish = ( |
              h.
@@ -2483,7 +2648,7 @@ SlotsToOmit: parent prototype.
              top.
             |
             s: publicStatePrototype copy.
-            top: screenTop.
+            top: viewTopIndex.
             h: rawContentsView.
             s contents: (rawContents viewStringFrom: top).
             s rows: vector copySize: h.
@@ -2491,6 +2656,9 @@ SlotsToOmit: parent prototype.
             0 to: h - 1 Do: [|:y|
               s rows at: y Put: (rawContents rowAt: top + y) copy.
               s attrs at: y Put: (rawContents attrsAt: top + y) copy].
+            s topRow: rawContents trimmed + top.
+            s viewOffset: screenTop - top.
+            s historySize: screenTop.
             s cursorPosition: cx @ cy.
             s cursorVisible: cursorVisible.
             s title: title.
@@ -2636,7 +2804,7 @@ Ring the bell\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlo
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: rendering\x7fComment: ED - Erase in Display. The cursor does not move.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: rendering\x7fComment: ED - Erase in Display\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          renderEraseInDisplay: n = ( |
             |
@@ -2648,7 +2816,7 @@ Ring the bell\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlo
               ^ eraseRow: cy From: 0 To: cx].
             2 = n ifTrue: [^ eraseRows: 0 To: rawContentsView - 1].
             "xterm: forget the history"
-            3 = n ifTrue: [rawContents trimTop: screenTop].
+            3 = n ifTrue: [rawContents trimTop: screenTop. viewRow: nil].
             self).
         } | ) 
 
@@ -2930,6 +3098,18 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: history view\x7fComment: A copy of the text of the row with the given number, or nil if it has gone.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         rowTextAtRow: n = ( |
+            |
+            stateLock protect: [| i |
+              i: n - rawContents trimmed.
+              (i >= 0) && [i < rawContents height]
+                ifTrue: [(rawContents rowAt: i) copy]
+                 False: [nil]]).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
          'Category: rendering\x7fComment: DECSC - remember the cursor position and attributes\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          saveCursor = ( |
@@ -2982,6 +3162,28 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
             top: screenTop.
             (n min: (scrollBottom - scrollTop) + 1) do: [
               rawContents scrollUpFrom: top + scrollTop To: top + scrollBottom].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: history view\x7fComment: Move the view n rows back into history, or forward if n is negative. Scrolled back, the view stays on the same text while output carries on below it.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         scrollViewBy: n = ( |
+            |
+            stateLock protect: [| i |
+              i: ((viewTopIndex - n) max: 0) min: screenTop.
+              viewRow: (i = screenTop ifTrue: [nil] False: [rawContents trimmed + i]).
+              publish].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: history view\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         scrollViewToBottom = ( |
+            |
+            viewRow ifNil: [^ self].
+            stateLock protect: [viewRow: nil. publish].
             self).
         } | ) 
 
@@ -3084,7 +3286,7 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: update loop\x7fComment: Read what the shell has written, render it and publish the screen if it changed. The read waits, without holding up other processes, until the shell writes something or exits.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: update loop\x7fComment: Read what the shell has sent, if anything, and act on it. The read waits for data, so it is done outside the lock.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          updateBuffer = ( |
              failed <- bootstrap stub -> 'globals' -> 'false' -> ().
@@ -3092,10 +3294,20 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
             |
             ended ifTrue: [^ self].
             str: connection readIfFail: [|:e| failed: true. ''].
-            render: str.
-            failed || [str isEmpty && [connection atEOF]] ifTrue: [shellEnded].
-            dirty ifTrue: [publish].
+            stateLock protect: [
+              render: str.
+              failed || [str isEmpty && [connection atEOF]] ifTrue: [shellEnded].
+              dirty ifTrue: [publish]].
             self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
+         'Category: history view\x7fComment: Index in the buffer of the row at the top of the view.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         viewTopIndex = ( |
+            |
+            viewRow ifNil: [^ screenTop].
+            ((viewRow - rawContents trimmed) max: 0) min: screenTop).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
@@ -3159,6 +3371,12 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: internal state\x7fComment: Held while the screen is changed or copied, because the update loop and the morph run in different processes.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         stateLock.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
          'Category: parser state\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          stringEsc <- bootstrap stub -> 'globals' -> 'false' -> ().
@@ -3186,6 +3404,12 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
          'Category: parser state\x7fComment: Bytes still to come of the UTF-8 character being read.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          utf8Need <- 0.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> () From: ( | {
+         'Category: history view\x7fComment: The number of the row at the top of the view while it is scrolled back into history, or nil while it follows the screen.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         viewRow.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
@@ -3792,7 +4016,7 @@ SlotsToOmit: parent prototype.
             testAltScreen. testModes. testReplies. testKeys. testResizeResetsRegion.
             testUtf8. testLineDrawing. testUpdateLoop.
             testAttributes. testAttributesFollowText. testPublishedState.
-            testScreenMorph. testSelection.
+            testScreenMorph. testSelection. testScrollback.
             self).
         } | ) 
 
@@ -4567,6 +4791,52 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
+         testScrollback = ( |
+             m.
+             s.
+            |
+            s: newInsertSession.
+            1 to: 40 Do: [|:i| s render: 'L', i printString, (ch: 13), (ch: 10)].
+            s publish.
+            check: s publicState historySize Is: 16 Named: 'scrollback: rows above the screen are history'.
+            check: s publicState viewOffset Is: 0 Named: 'scrollback: the view starts on the screen'.
+            s scrollViewBy: 5.
+            check: s publicState viewOffset Is: 5 Named: 'scrollback: scrolled back five rows'.
+            check: ((s publicState rows at: 0) copyFrom: 0 UpTo: 3) Is: 'L12' Named: 'scrollback: the view shows history'.
+            check: s publicState topRow Is: 11 Named: 'scrollback: the number of the first row in view'.
+            s render: 'more', (ch: 13), (ch: 10).
+            s publish.
+            check: ((s publicState rows at: 0) copyFrom: 0 UpTo: 3) Is: 'L12' Named: 'scrollback: the view stays put while output arrives'.
+            check: s publicState viewOffset Is: 6 Named: 'scrollback: and is now further from the screen'.
+            s scrollViewBy: 1000.
+            check: s publicState topRow Is: 0 Named: 'scrollback: stops at the oldest row'.
+            s scrollViewBy: -1000.
+            check: s publicState viewOffset Is: 0 Named: 'scrollback: scrolling forward ends at the screen'.
+            check: s viewRow Is: nil Named: 'scrollback: and follows it again'.
+            s scrollViewBy: 3.
+            s insertString: 'x'.
+            check: s publicState viewOffset Is: 0 Named: 'scrollback: typing returns to the screen'.
+            check: ((s rowTextAtRow: 0) copyFrom: 0 UpTo: 2) Is: 'L1' Named: 'scrollback: rows can be read by number'.
+            check: (s rowTextAtRow: 5000) Is: nil Named: 'scrollback: a row that does not exist reads as nil'.
+            s scrollViewBy: 3.
+            s render: (csi: '3J').
+            s publish.
+            check: s publicState historySize Is: 0 Named: 'scrollback: ED 3 forgets the history'.
+            check: ((s rowTextAtRow: 17) isNotNil) && [(s rowTextAtRow: 16) isNil] Named: 'scrollback: row numbers survive history being dropped'.
+            m: newScreenMorph.
+            1 to: 40 Do: [|:i| m session render: 'L', i printString, (ch: 13), (ch: 10)].
+            m pageBack.
+            m step.
+            check: m shown viewOffset Is: 16 Named: 'scrollback: page back stops at the top of a short history'.
+            m pageForward.
+            m step.
+            check: m shown viewOffset Is: 0 Named: 'scrollback: page forward returns'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
          testSelection = ( |
              m.
             |
@@ -4581,10 +4851,26 @@ SlotsToOmit: parent prototype.
             check: m selectedText Is: 'world' Named: 'selection: within a row'.
             m selAnchor: 1 @ 1. m selEnd: 6 @ 0.
             check: m selectedText Is: 'world\nab' Named: 'selection: backwards across rows, trailing blanks dropped'.
+            m selSnapshot: m selectedText.
             m session render: '!'.
             m session publish.
             m step.
-            check: m hasSelection Is: false Named: 'selection: cleared when the screen changes'.
+            check: m hasSelection Named: 'selection: kept while other text changes'.
+            30 do: [m session render: (ch: 13), (ch: 10), 'more'].
+            m session publish.
+            m step.
+            check: m shown topRow > 0 Named: 'selection: the screen has scrolled on'.
+            check: m selectedText Is: 'world\nab' Named: 'selection: stays on its text after it scrolls into history'.
+            m: newScreenMorph.
+            m session render: 'hello world'.
+            m session publish.
+            m step.
+            m selAnchor: 6 @ 0. m selEnd: 10 @ 0.
+            m selSnapshot: m selectedText.
+            m session render: (ch: 13), 'HELLO WORLD'.
+            m session publish.
+            m step.
+            check: m hasSelection Is: false Named: 'selection: dropped when the text under it changes'.
             self).
         } | ) 
 
