@@ -388,6 +388,178 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> () From: ( | {
+         'Category: prototypes\x7fComment: Turns key presses in a terminal into the bytes its session sends to the shell.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         keyHandler = bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( |
+             {} = 'ModuleInfo: Creator: globals terminalEmulator keyHandler.
+'.
+            | ) .
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         acceptTextChanges: evt = ( |
+            | session insertEnter. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         backspace = ( |
+            | session insertBackspace. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         backward_char = ( |
+            | session insertLeftArrow. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         beginning_of_line = ( |
+            | session insertHome. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         cancelTextChanges: evt = ( |
+            | session insertEscape. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         deleteForward = ( |
+            | session insertDelete. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         end_of_line = ( |
+            | session insertEnd. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         forward_char = ( |
+            | session insertRightArrow. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fComment: Alt with a key sends ESC and then the key, which is what shells and editors take as meta.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         handlePressWithAltDown: combo IfCannot: b = ( |
+             k.
+            |
+            k: combo nonmodifierKeyCap.
+            k isPrintable ifTrue: [session insertEscape. session insertPrintableChar: k character. ^ self].
+            handlePressWithNoModifiers: combo IfCannot: b).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fComment: Control with a letter sends that control character.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         handlePressWithControlDown: combo IfCannot: b = ( |
+             k.
+            |
+            k: combo nonmodifierKeyCap.
+            k isArrow ifTrue: [^ handleSmallArrowPress: combo IfCannot: b].
+            k isPrintable ifTrue: [session insertControl: k character. ^ self].
+            handlePressWithNoModifiers: combo IfCannot: b).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         handlePressWithNoModifiers: combo IfCannot: b = ( |
+             k.
+            |
+            k: combo nonmodifierKeyCap.
+            keyCaps oddballs pageUp   = k ifTrue: [session insertPageUp.   ^ self].
+            keyCaps oddballs pageDown = k ifTrue: [session insertPageDown. ^ self].
+            resend.handlePressWithNoModifiers: combo IfCannot: b).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         insert_char: c = ( |
+            | session insertPrintableChar: c. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Comment: The ui2 key dispatch: it sorts each press by its modifiers and sends one of the messages below.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         keys* = bootstrap stub -> 'traits' -> 'abstractUI2Event' -> 'editorKeyCapComboHandler' -> ().
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Comment: The morph the keys were typed into.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         morph.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         next_line = ( |
+            | session insertDownArrow. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parent* = bootstrap stub -> 'traits' -> 'clonable' -> ().
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fComment: Paste goes to the shell as if typed.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         paste_cmd = ( |
+             s.
+            |
+            morph isInWorld ifFalse: [^ self].
+            s: (ui2_textBuffer contentsForWorld: morph world) asString copyMutable.
+            s mapBy: [|:c| '\n' = c ifTrue: ['\r'] False: [c]].
+            session insertString: s.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         previous_line = ( |
+            | session insertUpArrow. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         session.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         split_line = ( |
+            | session insertEnter. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'keyHandler' -> () From: ( | {
+         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         tab = ( |
+            | session insertTab. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> () From: ( | {
          'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          morphLabel = bootstrap define: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'morphLabel' -> () ToBe: bootstrap addSlotsTo: (
@@ -427,19 +599,18 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'morphLabel' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: building\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          copyOn: ownerMorph = ( |
+             lbl.
              m.
-            | 
+            |
             m: resend.copy.
             m color: paint named: 'outlinerGray'.
             m borderWidth: 6.
-            [ 
-              m addMorphLast: expanderMorph copy.
-              m addMorphLast: spacer.
-            ].
-            m addMorphLast: labelMorph copy label: 'Terminal'.
+            lbl: labelMorph copy label: 'Terminal'.
+            m addMorphLast: lbl.
+            ownerMorph titleMorph: lbl.
             m addMorphLast: spacer.
             m addMorphLast: closeButtonOn: ownerMorph.
             m beFlexible.
@@ -483,6 +654,30 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'preferences' -> () From: ( | {
+         'Category: appearance\x7fComment: The colour behind text that has no background colour of its own.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         background <- paint named: 'white'.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'preferences' -> () From: ( | {
+         'Category: appearance\x7fComment: A fixed-width font for the terminal.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         fontName <- 'courier'.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'preferences' -> () From: ( | {
+         'Category: appearance\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         fontSize <- 12.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'preferences' -> () From: ( | {
+         'Category: appearance\x7fComment: The colour of text that has no colour of its own.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         foreground <- paint named: 'black'.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'preferences' -> () From: ( | {
          'ModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (\'/usr/bin/env bash -i -\')'
         
          preferredShellInvocation <- '/usr/bin/env bash -i -'.
@@ -498,6 +693,479 @@ SlotsToOmit: parent prototype.
          'Category: preferences\x7fComment: The TERM the shell is given. The emulator covers what xterm and vt100 programs ask for, apart from colour and other text attributes, which are ignored.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          termType <- 'xterm'.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> () From: ( | {
+         'Category: prototypes\x7fComment: Draws a session as a grid of character cells, with colours, styles and a block cursor, and passes typing to it. My size comes from the size of the grid.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         screenMorph = bootstrap define: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () ToBe: bootstrap addSlotsTo: (
+             bootstrap remove: 'parent' From:
+             bootstrap remove: 'prototype' From:
+             globals morph copyRemoveAllMorphs ) From: bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( |
+             {} = 'ModuleInfo: Creator: globals terminalEmulator screenMorph.
+
+CopyDowns:
+globals morph. copyRemoveAllMorphs
+SlotsToOmit: parent prototype.
+
+\x7fIsComplete: '.
+            | ) .
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: metrics\x7fComment: Distance from the top of a cell to the baseline of its text.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         cellAscent <- 11.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: metrics\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         cellHeight <- 15.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: metrics\x7fComment: Width of a character cell. Not always a whole number.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         cellWidth <- 7.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: terminal state\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         isConnected <- bootstrap stub -> 'globals' -> 'false' -> ().
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: terminal state\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         keyHandler.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parent* = bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( |
+             {} = 'ModuleInfo: Creator: globals terminalEmulator screenMorph parent.
+'.
+            | ) .
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: drawing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         baseDrawOn: aCanvas = ( |
+             st.
+            |
+            aCanvas fillRectangle: baseBounds Color: terminalEmulator preferences background.
+            st: shown.
+            st ifNil: [^ self].
+            aCanvas withClip: baseBounds Do: [| c |
+              c: aCanvas copyOffset: position.
+              st rows do: [|:row. :y| drawRow: row Attrs: (st attrs at: y) Y: y On: c].
+              drawCursorOf: st On: c].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: colours\x7fComment: Red, green, blue (0 to 255) of the 8 normal and 8 bright colours.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         basicColours = ( |
+            |
+            (  0 &   0 &   0  &  205 &   0 &   0  &    0 & 205 &   0  &  205 & 205 &   0  &
+               0 &   0 & 238  &  205 &   0 & 205  &    0 & 205 & 205  &  229 & 229 & 229  &
+             127 & 127 & 127  &  255 &   0 &   0  &    0 & 255 &   0  &  255 & 255 &   0  &
+              92 &  92 & 255  &  255 &   0 & 255  &    0 & 255 & 255  &  255 & 255 & 255) asVector).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: metrics\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         boldFontSpec = ( |
+            |
+            fontSpec copyName: terminalEmulator preferences fontName
+                         Size: terminalEmulator preferences fontSize
+                        Style: 'bold').
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: colours\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         buildPalette = ( |
+             b.
+             p.
+            |
+            p: vector copySize: 256.
+            b: basicColours.
+            0 to: 15 Do: [|:i|
+              p at: i Put: (paintRed: (b at: i * 3) Green: (b at: (i * 3) + 1) Blue: (b at: (i * 3) + 2))].
+            0 to: 215 Do: [|:i|
+              p at: 16 + i Put: (paintRed: (cubeLevel: i / 36) Green: (cubeLevel: (i / 6) % 6) Blue: (cubeLevel: i % 6))].
+            0 to: 23 Do: [|:i. v|
+              v: 8 + (i * 10).
+              p at: 232 + i Put: (paintRed: v Green: v Blue: v)].
+            p).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: colours\x7fComment: The 256 paints of the xterm palette, built when first needed and shared by all terminals.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         cachedPalette.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: connecting\x7fComment: Start showing the session. Call once I am in a world.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         connect = ( |
+            |
+            isConnected ifFalse: [
+              setMetrics.
+              startGettingStepped.
+              isConnected: true].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: copying\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         copyOnNewSessionForShell: preferredShell = ( |
+            |
+            copyOnSession: (terminalEmulator session copyConnectedOnShell: preferredShell)).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: copying\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         copyOnSession: s = ( |
+             m.
+            |
+            m: copy.
+            m session: s.
+            s publish.
+            m shown: s publicState.
+            m keyHandler: ((terminalEmulator keyHandler copy session: s) morph: m).
+            m isConnected: false.
+            m color: terminalEmulator preferences background.
+            m beRigid.
+            m fitToGrid.
+            m).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: colours\x7fComment: One of the six levels of the colour cube.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         cubeLevel: n = ( |
+            |
+            0 = n ifTrue: [0] False: [55 + (n * 40)]).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: connecting\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         disconnect = ( |
+            |
+            (isConnected && [isInWorld]) ifTrue: [stopGettingStepped].
+            session disconnect.
+            isConnected: false.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: drawing\x7fComment: A solid block when I have the keyboard, an outline when I do not, nothing when the program has hidden the cursor or the shell has gone.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         drawCursorOf: st On: c = ( |
+             ch.
+             left.
+             p.
+             r.
+             top.
+            |
+            st cursorVisible ifFalse: [^ self].
+            session ended ifTrue: [^ self].
+            p: st cursorPosition.
+            (p y < st rows size) && [p x < (st rows at: p y) size] ifFalse: [^ self].
+            left: margin + (p x * cellWidth).
+            top:  margin + (p y * cellHeight).
+            r: (left floor asInteger @ top) ## (cellWidth ceil asInteger @ cellHeight).
+            hasFocus ifFalse: [^ c rectangle: r Color: terminalEmulator preferences foreground].
+            c fillRectangle: r Color: terminalEmulator preferences foreground.
+            ch: (st rows at: p y) at: p x.
+            ' ' = ch ifFalse: [
+              c text: ch
+                  At: left floor asInteger @ (top + cellAscent)
+                  FontSpec: textFontSpec
+                  Color: terminalEmulator preferences background].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: drawing\x7fComment: Draw a row as runs of cells that share an attribute.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         drawRow: row Attrs: a Y: y On: c = ( |
+             cur.
+             start <- 0.
+             w.
+            |
+            w: row size min: a size.
+            0 = w ifTrue: [^ self].
+            cur: a at: 0.
+            1 to: w Do: [|:x|
+              (x = w) || [(a at: x) != cur] ifTrue: [
+                drawRun: row From: start To: x Attr: cur Y: y On: c.
+                start: x.
+                x < w ifTrue: [cur: a at: x]]].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: drawing\x7fComment: Draw cells x0 up to x1 of a row, which all have attribute a.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         drawRun: row From: x0 To: x1 Attr: a Y: y On: c = ( |
+             bgN.
+             bgP.
+             fgP.
+             fl.
+             left.
+             s.
+             t.
+             top.
+            |
+            fl: a / 262144.
+            bgN: (a / 512) % 512.
+            fgP: foregroundPaint: a % 512 Flags: fl.
+            0 = bgN ifFalse: [bgP: palette at: bgN - 1].
+            0 != (fl && 4) ifTrue: [
+              "reverse video"
+              t: fgP.
+              fgP: (bgP ifNil: [terminalEmulator preferences background] IfNotNil: [bgP]).
+              bgP: t].
+            left: margin + (x0 * cellWidth).
+            top:  margin + (y * cellHeight).
+            bgP ifNotNil: [
+              c fillRectangle: ((left floor asInteger @ top) ## ((((x1 - x0) * cellWidth) ceil asInteger) @ cellHeight))
+                        Color: bgP].
+            (isBlank: row From: x0 To: x1) ifFalse: [
+              s: row copyFrom: x0 UpTo: x1.
+              c text: s
+                  At: left floor asInteger @ (top + cellAscent)
+                  FontSpec: (0 != (fl && 1) ifTrue: [boldFontSpec] False: [textFontSpec])
+                  Color: fgP].
+            0 != (fl && 2) ifTrue: [
+              c fillRectangle: ((left floor asInteger @ ((top + cellAscent) + 1)) ## ((((x1 - x0) * cellWidth) ceil asInteger) @ 1))
+                        Color: fgP].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: size\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         fitToGrid = ( |
+             n.
+            |
+            n: naturalSize.
+            setWidth: n x Height: n y.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: colours\x7fComment: The paint for a foreground number from a cell attribute. Bold text in one of the 8 normal colours is shown bright.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         foregroundPaint: f Flags: fl = ( |
+            |
+            0 = f ifTrue: [^ terminalEmulator preferences foreground].
+            (f <= 8) && [0 != (fl && 1)] ifTrue: [^ palette at: f + 7].
+            palette at: f - 1).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: size\x7fComment: The largest grid, of at least 20 @ 4, that fits in a pixel size.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         gridFor: sz = ( |
+            |
+            ((((sz x - (2 * margin)) / cellWidth) floor asInteger) max: 20) @
+            ((((sz y - (2 * margin)) / cellHeight) floor asInteger) max: 4)).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: size\x7fComment: Columns @ rows of the session.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         gridSize = ( |
+            | session rawContents width @ session rawContentsView).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: size\x7fComment: Change the terminal to g columns @ rows, tell the shell, and take the size that shows exactly that.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         gridSize: g = ( |
+            |
+            session resize: g.
+            session publish.
+            shown: session publicState.
+            fitToGrid.
+            changed.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: events\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         hasFocus = ( |
+            |
+            isInWorld && [world hands anySatisfy: [|:h| h isAKeyboardSubscriber: self]]).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: drawing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         isBlank: row From: x0 To: x1 = ( |
+            |
+            x0 to: x1 - 1 Do: [|:x| ' ' = (row at: x) ifFalse: [^ false]].
+            true).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: events\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         keyDown: evt = ( |
+            |
+            (evt sourceHand isAKeyboardSubscriber: self) ifFalse: [^ dropThroughMarker].
+            evt sendMessageToHandleKeyboardEventTo: keyHandler.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: events\x7fComment: A click gives me the keyboard.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         leftMouseDown: evt = ( |
+            |
+            evt sourceHand subscribeKeyboardExclusive: self.
+            changed.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: metrics\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         margin = 3.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         morphTypeName = 'terminalEmulator screenMorph'.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: size\x7fComment: My size in pixels for the current grid.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         naturalSize = ( |
+             g.
+            |
+            g: gridSize.
+            (((g x * cellWidth) ceil asInteger) + (2 * margin)) @ ((g y * cellHeight) + (2 * margin))).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: colours\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         paintRed: r Green: g Blue: b = ( |
+            |
+            paint copyRed: r asFloat / 255.0 Green: g asFloat / 255.0 Blue: b asFloat / 255.0).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: colours\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         palette = ( |
+            |
+            cachedPalette ifNil: [cachedPalette: buildPalette].
+            cachedPalette).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parent* = bootstrap stub -> 'traits' -> 'morph' -> ().
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: size\x7fComment: Grow or shrink by about d pixels, to a whole number of cells.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         resizeBy: d = ( |
+            |
+            gridSize: (gridFor: bounds size + d)).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: size\x7fComment: The Resize item of the morph menu: drag my corner to a point.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         resizePoint: p = ( |
+            |
+            gridSize: (gridFor: p - globalBounds origin)).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: metrics\x7fComment: Measure the font. This needs an open window, so it waits until I am in a world.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         setMetrics = ( |
+             fs.
+            |
+            isInWorld ifFalse: [^ self].
+            fs: world anyOpenWindowCanvas structForFontSpec: textFontSpec.
+            cellWidth: (fs textWidth: 'mmmmmmmmmm') asFloat / 10.
+            cellAscent: fs ascent ceil asInteger.
+            cellHeight: (cellAscent + fs descent ceil asInteger) + 1.
+            fitToGrid).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: connecting\x7fComment: Redraw when the session has published a new screen.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         step = ( |
+             st.
+            |
+            st: session publicState.
+            (st _Eq: shown) ifTrue: [^ self].
+            shown: st.
+            titleTarget ifNotNil: [
+              st title isEmpty not && [st title != titleTarget label] ifTrue: [titleTarget label: st title]].
+            changed.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: metrics\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         textFontSpec = ( |
+            |
+            fontSpec copyName: terminalEmulator preferences fontName
+                         Size: terminalEmulator preferences fontSize
+                        Style: '').
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: filing out\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         prototype = ( |
+            | terminalEmulator screenMorph).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: terminal state\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         session.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: terminal state\x7fComment: The published state of the session that is currently drawn.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         shown.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: terminal state\x7fComment: A labelMorph to show the title the program sets, or nil.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         titleTarget.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> () From: ( | {
@@ -2510,31 +3178,29 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: copying\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          copyOnShell: preferredShell = ( |
              cm.
              m.
              rm.
-            | 
+            |
             m: resend.copy.
             m borderWidth: 3.
             m color: paint named: 'outlinerGray'.
             cm: columnMorph copy color: paint named: 'transparent'.
             cm addMorphLast: terminalEmulator morphLabel copyOn: m.
-            m textPane: terminalEmulator tmuxEditorMorph copyOnNewSessionForShell: preferredShell.
-
+            m textPane: terminalEmulator screenMorph copyOnNewSessionForShell: preferredShell.
+            m textPane titleTarget: m titleMorph.
             rm: frameMorph copy.
             rm color: paint named: 'outlinerGray'.
             rm frameStyle: rm insetBezelStyle.
             rm borderWidth: 3.
             rm addMorphLast: m buildMenuBar.
             rm addMorphLast: m textPane.
-
             cm addMorphLast: rm.
             cm borderWidth: 0.
-            cm beShrinkWrapVertically.
-            cm beFlexibleHorizontally.
+            cm beShrinkWrap.
             m addMorph: cm.
             m beShrinkWrap.
             m).
@@ -2552,10 +3218,10 @@ SlotsToOmit: parent prototype.
         
          insertButtonLabel: l Key: k = ( |
              b.
-            | 
+            |
             b: ui2Button copy label: l.
             b target: self.
-            b script: 'target textPane tmuxSession insert', k.
+            b script: 'target textPane session insert', k.
             b).
         } | ) 
 
@@ -2575,15 +3241,16 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
-         'Category: launching\x7fComment: Build a terminal on the given shell invocation and add it to the desktop, suspending the desktop UI loop across the add to avoid a startup race. Returns the new morph.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: launching\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          launchOnShell: shell = ( |
              m.
-            | 
+            |
             desktop isOpen ifFalse: [desktop open].
             desktop stop.
             m: copyOnShell: shell.
             desktop add: m.
+            m textPane connect.
             desktop go.
             m).
         } | ) 
@@ -2600,6 +3267,15 @@ SlotsToOmit: parent prototype.
          parent* = bootstrap stub -> 'traits' -> 'frameMorph' -> ().
         } | ) 
 
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> 'parent' -> () From: ( | {
+         'Category: size\x7fComment: The Resize item of the morph menu: the terminal inside grows or shrinks by the same amount, to a whole number of cells.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         resizePoint: p = ( |
+            |
+            textPane resizeBy: p - (globalBounds origin + globalBounds size).
+            self).
+        } | ) 
+
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> () From: ( | {
          'Category: filing out\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
         
@@ -2611,6 +3287,12 @@ SlotsToOmit: parent prototype.
          'Category: terminalMorph State\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (nil)'
         
          textPane.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'terminalMorph' -> () From: ( | {
+         'Category: terminalMorph State\x7fComment: The label in my title bar.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         titleMorph.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> () From: ( | {
@@ -2666,6 +3348,14 @@ SlotsToOmit: parent prototype.
             |
             0 to: s rawContentsView - 1 Do: [|:y| out: out, ((s screenRow: y) at: 0)].
             out).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: fixture\x7fComment: A key press of a printable character with the given modifier key caps held.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         combo: c Modifiers: mods = ( |
+            |
+            (keyCapCombo copy nonmodifierKeyCap: (keyCaps printableCharacter copy character: c)) modifierKeyCaps: mods).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
@@ -2778,6 +3468,14 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: fixture\x7fComment: A screen morph on a session that has no shell.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         newScreenMorph = ( |
+            |
+            terminalEmulator screenMorph copyOnSession: newInsertSession).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: fixture\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          newSession = ( |
@@ -2861,6 +3559,7 @@ SlotsToOmit: parent prototype.
             testAltScreen. testModes. testReplies. testKeys. testResizeResetsRegion.
             testUtf8. testLineDrawing. testUpdateLoop.
             testAttributes. testAttributesFollowText. testPublishedState.
+            testScreenMorph.
             self).
         } | ) 
 
@@ -3572,6 +4271,41 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
+         testScreenMorph = ( |
+             m.
+             mods.
+             none.
+            |
+            m: newScreenMorph.
+            check: m gridSize Is: 80 @ 25 Named: 'morph: grid is the session size'.
+            check: m bounds size Is: m naturalSize Named: 'morph: sized to show the grid exactly'.
+            check: (m gridFor: m naturalSize) Is: 80 @ 25 Named: 'morph: pixel size maps back to the grid'.
+            m gridSize: 100 @ 30.
+            check: m session rawContents width Is: 100 Named: 'morph: resizing resizes the session'.
+            check: (m session connection recorded includesSubstring: '30 100') Named: 'morph: resizing tells the shell'.
+            check: m bounds size Is: m naturalSize Named: 'morph: resizing changes my size to match'.
+            check: m shown rows size Is: 30 Named: 'morph: the resized screen is shown at once'.
+            m: newScreenMorph.
+            m session render: 'hi'.
+            m session publish.
+            m step.
+            check: ((m shown rows at: 0) copyFrom: 0 UpTo: 2) Is: 'hi' Named: 'morph: step picks up what the session published'.
+            m: newScreenMorph.
+            none: set copyRemoveAll.
+            mods: set copyRemoveAll.
+            mods add: keyCaps oddballs control.
+            m keyHandler handle: (combo: 'x' Modifiers: none) IfCannot: [].
+            m keyHandler handle: (combo: 'c' Modifiers: mods) IfCannot: [].
+            m keyHandler handle: ((keyCapCombo copy nonmodifierKeyCap: keyCaps arrows up) modifierKeyCaps: none) IfCannot: [].
+            m keyHandler handle: ((keyCapCombo copy nonmodifierKeyCap: keyCaps oddballs enter) modifierKeyCaps: none) IfCannot: [].
+            check: m session connection recorded Is: 'x', (ch: 3), esc, '[A', (ch: 13) Named: 'morph: keys reach the shell as terminal bytes'.
+            check: m palette size Is: 256 Named: 'morph: 256 colour palette'.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
+         'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
          testScrollRegion = ( |
              lf.
              s.
@@ -3720,391 +4454,6 @@ SlotsToOmit: parent prototype.
             i: str size.
             [(i > 0) && [(str at: i - 1) = ' ']] whileTrue: [i: i - 1].
             str copyFrom: 0 UpTo: i).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> () From: ( | {
-         'Category: prototypes\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         tmuxEditorMorph = bootstrap define: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> () ToBe: bootstrap addSlotsTo: (
-             bootstrap remove: 'parent' From:
-             bootstrap remove: 'prototype' From:
-             bootstrap remove: 'text' From:
-             bootstrap remove: 'text:' From:
-             globals uglyTextEditorMorph copyRemoveAllMorphs ) From: bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> () From: ( |
-             {} = 'ModuleInfo: Creator: globals terminalEmulator tmuxEditorMorph.
-
-CopyDowns:
-globals uglyTextEditorMorph. copyRemoveAllMorphs 
-SlotsToOmit: parent prototype text text:.
-
-\x7fIsComplete: '.
-            | ) .
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> () From: ( | {
-         'Category: Tmux State\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (false)'
-        
-         isConnected <- bootstrap stub -> 'globals' -> 'false' -> ().
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: private'
-        
-         parent* = bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> 'parent' -> () From: ( |
-             {} = 'ModuleInfo: Creator: globals terminalEmulator tmuxEditorMorph parent.
-'.
-            | ) .
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         connect = ( |
-            | 
-            isConnected ifFalse: [
-              startGettingStepped.
-              isConnected: true]. 
-            self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         copyOnNewSessionForShell: preferredShell = ( |
-             n.
-             s.
-            | 
-            s: terminalEmulator session copyConnectedOnShell: preferredShell.
-            n: copyString: s publicState contents 
-                    Style: (| color = paint named: 'white'. fontName = 'courier'. fontSize = 10 | ).
-            n tmuxSession: s.
-            n resizeToText.
-            n).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         disconnect = ( |
-            | 
-            isInWorld ifTrue: [stopGettingStepped]. 
-            tmuxSession disconnect.
-            isConnected: false. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> 'parent' -> () From: ( | {
-         'Comment: Called from copyString:Style:\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: private'
-        
-         initializeString: string Panel: panel Style: style = ( |
-             row.
-            | 
-            borderWidth: 2.
-            frameStyle: insetBezelStyle.
-            beRigid.
-
-            text: terminalEmulator tmuxTextField copy.
-            text  beFlexible.
-            text  setText: string.
-            row: rowMorph copy.
-            row  borderWidth: 0.
-            panel ifNotNil: [row  addMorphLast: panel].
-            row  addMorphLast: text.
-            addMorphLast: row.
-            resizeToText. 
-            color: style color.
-            self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
-        
-         morphTypeName = 'tmuxEditorMorph'.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         parent* = bootstrap stub -> 'traits' -> 'uglyTextEditorMorph' -> ().
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         step = ( |
-             newCols.
-             newRows.
-             s.
-            | 
-            s: tmuxSession publicState.
-            tmuxContents: s contents.
-            tmuxCursorPosition: s cursorPosition.
-            tmuxContents = tmuxContentsOld
-              ifFalse: [tmuxContentsOld: tmuxContents.
-                        text setText: tmuxContents.
-                        changed].
-            tmuxCursorPosition = tmuxCursorPositionOld
-              ifFalse: [tmuxCursorPositionOld: tmuxCursorPosition.
-                        text moveInsertionPointTo: tmuxCursorPosition.
-                        changed].
-            newCols: text columnsInView.
-            newRows: text linesInView.
-            (((newCols - tmuxSession rawContents width) absoluteValue > 8) || [(newRows - tmuxSession rawContentsView) absoluteValue > 8])
-              ifTrue: [tmuxSession resize: newCols @ newRows].
-            self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> () From: ( | {
-         'Category: filing out\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
-        
-         prototype = ( |
-            | terminalEmulator tmuxEditorMorph).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (nil)'
-        
-         text.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> () From: ( | {
-         'Category: Tmux State\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (\'\')'
-        
-         tmuxContents <- ''.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> () From: ( | {
-         'Category: Tmux State\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (\'\')'
-        
-         tmuxContentsOld <- ''.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> () From: ( | {
-         'Category: Tmux State\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (0 @ 0)'
-        
-         tmuxCursorPosition <- 0 @ 0.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> () From: ( | {
-         'Category: Tmux State\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: ((0)@(0))'
-        
-         tmuxCursorPositionOld <- (0)@(0).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> () From: ( | {
-         'Category: Tmux State\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (terminalEmulator session)'
-        
-         tmuxSession <- bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> ().
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxEditorMorph' -> () From: ( | {
-         'Category: Tmux State\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         tmuxSizeOld <- 0.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> () From: ( | {
-         'Category: prototypes\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         tmuxTextField = bootstrap define: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> () ToBe: bootstrap addSlotsTo: (
-             bootstrap remove: 'parent' From:
-             bootstrap remove: 'prototype' From:
-             globals ui2_textField copyRemoveAllMorphs ) From: bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> () From: ( |
-             {} = 'ModuleInfo: Creator: globals terminalEmulator tmuxTextField.
-
-CopyDowns:
-globals ui2_textField. copyRemoveAllMorphs 
-SlotsToOmit: parent prototype.
-
-\x7fIsComplete: '.
-            | ) .
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: private'
-        
-         parent* = bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( |
-             {} = 'ModuleInfo: Creator: globals terminalEmulator tmuxTextField parent.
-'.
-            | ) .
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
-        
-         backspace = ( |
-            | 
-            tmuxSession insertBackspace. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
-        
-         backward_char = ( |
-            | 
-            tmuxSession insertLeftArrow. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         beginning_of_line = ( |
-            | tmuxSession insertHome. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'Comment: This is sent for escape key - override\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
-        
-         cancelTextChanges: evt = ( |
-            | 
-            tmuxSession insertEscape. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'Category: keys\x7fComment: Cut only copies: the text on screen belongs to the shell.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         cut_cmd = ( |
-            | copy_cmd).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         deleteForward = ( |
-            | tmuxSession insertDelete. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         end_of_line = ( |
-            | tmuxSession insertEnd. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
-        
-         forward_char = ( |
-            | tmuxSession insertRightArrow. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'Category: keys\x7fComment: Control with a letter sends that control character to the shell rather than editing the text.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         handlePressWithControlDown: combo IfCannot: b = ( |
-             k.
-            |
-            k: combo nonmodifierKeyCap.
-            k isArrow ifTrue: [^ handleSmallArrowPress: combo IfCannot: b].
-            k isPrintable ifTrue: [tmuxSession insertControl: k character. ^ self].
-            resend.handlePressWithControlDown: combo IfCannot: b).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'Category: keys\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         handlePressWithNoModifiers: combo IfCannot: b = ( |
-             k.
-            |
-            k: combo nonmodifierKeyCap.
-            keyCaps oddballs pageUp   = k ifTrue: [tmuxSession insertPageUp.   ^ self].
-            keyCaps oddballs pageDown = k ifTrue: [tmuxSession insertPageDown. ^ self].
-            resend.handlePressWithNoModifiers: combo IfCannot: b).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
-        
-         insert_char: char = ( |
-            | 
-            tmuxSession insertPrintableChar: char.
-            self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
-        
-         keyDown: e = ( |
-            | 
-            owner owner isConnected 
-               ifTrue: [resend.keyDown: e]
-                False: [dropThroughMarker ]).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
-        
-         morphTypeName = 'tmuxTextField'.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
-        
-         next_line = ( |
-            | 
-            tmuxSession insertDownArrow. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: private'
-        
-         parent* = bootstrap stub -> 'traits' -> 'ui2_textField' -> ().
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'Category: keys\x7fComment: Paste goes to the shell as if typed. The screen is only ever changed by what the shell writes back.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         paste_cmd = ( |
-             s.
-            |
-            s: (ui2_textBuffer contentsForWorld: world) asString copyMutable.
-            s mapBy: [|:c| '\n' = c ifTrue: ['\r'] False: [c]].
-            tmuxSession insertString: s.
-            self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
-        
-         previous_line = ( |
-            | 
-            tmuxSession insertUpArrow. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         refreshContents = ( |
-            | 
-            setText: tmuxSession publicState contents. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
-        
-         split_line = ( |
-            | 
-            tmuxSession insertEnter. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         tab = ( |
-            | tmuxSession insertTab. self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> 'parent' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         tmuxSession = ( |
-            | owner owner tmuxSession).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tmuxTextField' -> () From: ( | {
-         'Category: filing out\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot\x7fVisibility: public'
-        
-         prototype = ( |
-            | terminalEmulator tmuxTextField).
         } | ) 
 
 

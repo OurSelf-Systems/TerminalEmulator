@@ -22,6 +22,12 @@ Open a terminal from the desktop background menu ("New Unix Terminal"), or with:
 
     terminalEmulator terminalMorph launch.
 
+Click in the terminal to give it the keyboard: the cursor is a solid block
+while it has it and an outline otherwise. To change the size, choose Resize
+from the terminal's morph menu; it snaps to whole character cells and tells the
+shell its new size. Paste sends the clipboard to the shell as if typed, and alt
+with a key sends ESC and then the key.
+
 Preferences, all in `terminalEmulator preferences`:
 
 | slot | default | meaning |
@@ -29,12 +35,17 @@ Preferences, all in `terminalEmulator preferences`:
 | `preferredShellInvocation` | `/usr/bin/env bash -i -` | the command run in the terminal |
 | `ptyBroker` | this checkout's `ptybroker.py` | path to the broker |
 | `termType` | `xterm` | the `TERM` given to the shell |
+| `fontName`, `fontSize` | `courier`, 12 | a fixed-width font for the screen |
+| `foreground`, `background` | black, white | the colours of text that sets none |
 
 A session can also be driven without the morph:
 
     s: terminalEmulator session copyConnectedOnShell: '/bin/sh'.
     s insertString: 'echo hello'. s insertEnter.
     s publicState contents printLine.
+
+The published state also has `rows` and `attrs` (the colour and style of every
+cell), `cursorPosition`, `cursorVisible` and `title`.
     s disconnect.
 
 ## What it emulates
@@ -49,11 +60,16 @@ programs:
 - cursor save and restore, and replies to status and identification queries
 - application cursor keys, plus home, end, page up and down, delete and
   control keys
+- colour (the 8 and 16 colour sets, 256 colours, and RGB mapped to the nearest
+  of the 256), bold, underline and reverse video, with erased areas taking the
+  current background
+- hiding and showing the cursor, and the window title
 - UTF-8 and the DEC line drawing set
 - resizing, passed on to the shell, and 1000 lines of history
 
-Not supported: colour and other text attributes (they are parsed and ignored),
-mouse reporting, and characters outside ASCII. The display shows only ASCII, so
+Not supported: italic, blink and other lesser text attributes, mouse reporting,
+selecting text to copy, scrolling back through history, and characters outside
+ASCII. The display shows only ASCII, so
 accented letters lose their accents, box drawing becomes `+`, `-` and `|`, and
 anything else becomes `?`; each still fills the right number of cells.
 
