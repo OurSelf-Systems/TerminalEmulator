@@ -9,6 +9,11 @@ message "ROWS COLS\n" which is applied to the pty with TIOCSWINSZ (and so
 delivers SIGWINCH to the shell) instead of being written to the shell. 0xFF
 never occurs in the terminal's ASCII keystroke stream, so there is no clash.
 
+The shell's TERM is taken from TERMINALEMULATOR_TERM (default xterm).
+
+Exits with status 3, before daemonizing, if the port cannot be bound, so the
+launcher can try another.
+
 Usage: ptybroker.py <port> <rows> <cols> <shell-argv...>
 """
 import sys, os, pty, fcntl, termios, struct, select, socket, signal
@@ -44,7 +49,10 @@ def main():
     # launching process returns (no connect race for the Self side).
     srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    srv.bind(('127.0.0.1', port))
+    try:
+        srv.bind(('127.0.0.1', port))
+    except OSError:
+        sys.exit(3)
     srv.listen(1)
 
     daemonize()
@@ -52,10 +60,12 @@ def main():
     pid, master_fd = pty.fork()
     if pid == 0:
         # child: the pty slave is fds 0/1/2; set the size then become the shell.
-        # TERM=ansi matches what this emulator implements (cursor addressing,
-        # erase, no colour/alt-screen/scroll-region) so TUIs like top use only
-        # sequences we handle instead of the inherited terminal's richer set.
-        os.environ['TERM'] = 'ansi'
+        # The emulator handles what xterm and vt100 programs send (ignoring
+        # colour and other attributes), so TERM defaults to xterm. LINES and
+        # COLUMNS from whatever launched Self would override the pty size.
+        os.environ['TERM'] = os.environ.pop('TERMINALEMULATOR_TERM', 'xterm')
+        os.environ.pop('LINES', None)
+        os.environ.pop('COLUMNS', None)
         try:
             set_winsize(0, rows, cols)
         except Exception:
@@ -68,7 +78,7 @@ def main():
         conn, _ = srv.accept()
     except Exception:
         try:
-            os.kill(pid, signal.SIGTERM)
+            os.kill(pid, signal.SIGHUP)
         except Exception:
             pass
         return
@@ -127,7 +137,7 @@ def main():
     finally:
         for fn in (lambda: conn.close(),
                    lambda: os.close(master_fd),
-                   lambda: os.kill(pid, signal.SIGTERM)):
+                   lambda: os.kill(pid, signal.SIGHUP)):
             try:
                 fn()
             except Exception:
