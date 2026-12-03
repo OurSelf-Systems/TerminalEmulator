@@ -722,6 +722,100 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> () From: ( | {
+         'Category: prototypes\x7fComment: The triangle below a terminal scroll bar that is dragged to resize the terminal.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         resizeCornerMorph = bootstrap define: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'resizeCornerMorph' -> () ToBe: bootstrap addSlotsTo: (
+             bootstrap remove: 'parent' From:
+             bootstrap remove: 'prototype' From:
+             globals morph copyRemoveAllMorphs ) From: bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'resizeCornerMorph' -> () From: ( |
+             {} = 'ModuleInfo: Creator: globals terminalEmulator resizeCornerMorph.
+
+CopyDowns:
+globals morph. copyRemoveAllMorphs
+SlotsToOmit: parent prototype.
+
+\x7fIsComplete: '.
+            | ) .
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'resizeCornerMorph' -> () From: ( | {
+         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parent* = bootstrap setObjectAnnotationOf: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'resizeCornerMorph' -> 'parent' -> () From: ( |
+             {} = 'ModuleInfo: Creator: globals terminalEmulator resizeCornerMorph parent.
+'.
+            | ) .
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'resizeCornerMorph' -> 'parent' -> () From: ( | {
+         'Category: drawing\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         baseDrawOn: aCanvas = ( |
+             b.
+            |
+            b: baseBounds.
+            aCanvas fillPolygon: (((b left + 1) @ (b bottom - 1)) & ((b right - 1) @ (b bottom - 1)) & ((b right - 1) @ (b top + 1))) asVector
+                          Color: (paint named: 'gray').
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'resizeCornerMorph' -> 'parent' -> () From: ( | {
+         'Category: copying\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         copyTarget: t = ( |
+             m.
+            |
+            m: copy.
+            m target: t.
+            m beRigid.
+            m setWidth: 12 Height: 12.
+            m).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'resizeCornerMorph' -> 'parent' -> () From: ( | {
+         'Category: events\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         leftMouseDown: evt = ( |
+            |
+            target ifNotNil: [target startResizeFrom: evt].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'resizeCornerMorph' -> 'parent' -> () From: ( | {
+         'Category: events\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         mapReferencesUsing: dict = ( |
+            |
+            dict if: target IsPresentDo: [|:n| target: n].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'resizeCornerMorph' -> 'parent' -> () From: ( | {
+         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         morphTypeName = 'terminalEmulator resizeCornerMorph'.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'resizeCornerMorph' -> 'parent' -> () From: ( | {
+         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         parent* = bootstrap stub -> 'traits' -> 'morph' -> ().
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'resizeCornerMorph' -> () From: ( | {
+         'Category: filing out\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         prototype = ( |
+            | terminalEmulator resizeCornerMorph).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'resizeCornerMorph' -> () From: ( | {
+         'Comment: The screenMorph I resize.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         target.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> () From: ( | {
          'Category: prototypes\x7fComment: Draws a session as a grid of character cells, with colours, styles and a block cursor, and passes typing to it. My size comes from the size of the grid.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          screenMorph = bootstrap define: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () ToBe: bootstrap addSlotsTo: (
@@ -813,8 +907,7 @@ SlotsToOmit: parent prototype.
             aCanvas withClip: baseBounds Do: [
               y0 to: y1 Do: [|:y| drawRow: (st rows at: y) Attrs: (st attrs at: y) Y: y On: c].
               drawSelectionOf: st On: c.
-              drawCursorOf: st On: c.
-              drawResizeCornerOn: c].
+              drawCursorOf: st On: c].
             self).
         } | ) 
 
@@ -859,9 +952,10 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: scrolling\x7fComment: Make my scroll bar: a sliderMorph in a frame, to be put beside me. It shows where the view is in the history and can be dragged.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: scrolling\x7fComment: Make the column that goes beside me: my scroll bar, a sliderMorph that shows where the view is in the history and can be dragged, with the resize corner below it.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          buildScrollBar = ( |
+             col.
              f.
              s.
             |
@@ -879,7 +973,13 @@ SlotsToOmit: parent prototype.
             f beShrinkWrapHorizontally.
             f beFlexibleVertically.
             f addMorphLast: s.
-            f).
+            col: columnMorph copy color: paint named: 'transparent'.
+            col borderWidth: 0.
+            col addMorphLast: f.
+            col addMorphLast: (terminalEmulator resizeCornerMorph copyTarget: self).
+            col beShrinkWrapHorizontally.
+            col beFlexibleVertically.
+            col).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
@@ -1036,20 +1136,6 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: drawing\x7fComment: The triangle in the bottom right corner that is dragged to resize.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         drawResizeCornerOn: c = ( |
-             corner.
-             n.
-            |
-            n: resizeCornerSize.
-            corner: bounds size - 2.
-            c fillPolygon: (((corner x - n) @ corner y) & (corner x @ corner y) & (corner x @ (corner y - n))) asVector
-                    Color: (paint named: 'gray').
-            self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
          'Category: drawing\x7fComment: Draw a row as runs of cells that share an attribute.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          drawRow: row Attrs: a Y: y On: c = ( |
@@ -1198,16 +1284,6 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: size\x7fComment: Is a point on the desktop over the triangle in my bottom right corner?\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         inResizeArea: pt = ( |
-             corner.
-            |
-            corner: (globalBounds bottomRight - 2) - (resizeCornerSize @ 0).
-            (corner y - pt y) <= (pt x - corner x)).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
          'Category: selection\x7fComment: Does cell p come no later than cell q, reading left to right and top to bottom?\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          is: p Before: q = ( |
@@ -1250,17 +1326,14 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: events\x7fComment: A press gives me the keyboard, then starts a resize if it is on the corner triangle and a selection otherwise.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: events\x7fComment: A press gives me the keyboard and starts a selection.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          leftMouseDown: evt = ( |
             |
             evt sourceHand subscribeKeyboardExclusive: self.
-            (inResizeArea: evt cursorPoint)
-              ifTrue: [dragMode: 2]
-               False: [
-                dragMode: 1.
-                selAnchor: absCellAt: evt cursorPoint - globalPosition.
-                selEnd: nil].
+            dragMode: 1.
+            selAnchor: absCellAt: evt cursorPoint - globalPosition.
+            selEnd: nil.
             evt sourceHand subscribeUntilAllUp: self.
             changed.
             self).
@@ -1313,7 +1386,7 @@ SlotsToOmit: parent prototype.
               selEnd isNotNil || [p != selAnchor] ifTrue: [selEnd: p. changed].
               ^ self].
             2 = dragMode ifTrue: [
-              p: gridFor: evt cursorPoint - globalPosition.
+              p: gridFor: (evt cursorPoint - resizeGrabOffset) - globalPosition.
               p = gridSize ifFalse: [changed. gridSize: p].
               ^ self].
             self).
@@ -1372,12 +1445,6 @@ SlotsToOmit: parent prototype.
          resizeBy: d = ( |
             |
             gridSize: (gridFor: bounds size + d)).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
-         'Category: size\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         resizeCornerSize = 10.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
@@ -1478,6 +1545,19 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
+         'Category: events\x7fComment: Sent by the resize corner when it is pressed: follow the mouse, resizing in whole cells, until the button comes up.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         startResizeFrom: evt = ( |
+            |
+            evt sourceHand subscribeKeyboardExclusive: self.
+            dragMode: 2.
+            resizeGrabOffset: evt cursorPoint - globalBounds bottomRight.
+            evt sourceHand subscribeUntilAllUp: self.
+            changed.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> 'parent' -> () From: ( | {
          'Category: connecting\x7fComment: When the session has published a new view, redraw the rows that differ from what is showing.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          step = ( |
@@ -1541,6 +1621,12 @@ SlotsToOmit: parent prototype.
         
          prototype = ( |
             | terminalEmulator screenMorph).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {
+         'Category: mouse state\x7fComment: During a resize drag, where the mouse was pressed relative to my bottom right corner.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         resizeGrabOffset <- (0)@(0).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'screenMorph' -> () From: ( | {

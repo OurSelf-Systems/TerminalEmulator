@@ -23,8 +23,8 @@ Open a terminal from the desktop background menu ("New Unix Terminal"), or with:
     terminalEmulator terminalMorph launch.
 
 Click in the terminal to give it the keyboard: the cursor is a solid block
-while it has it and an outline otherwise. Drag the triangle in the bottom right
-corner to resize; the terminal snaps to whole character cells and tells the
+while it has it and an outline otherwise. Drag the triangle below the scroll bar,
+in the bottom right corner, to resize; the terminal snaps to whole character cells and tells the
 shell its new size.
 
 Drag across text to select it, or double-click a word. Copy and paste are on
