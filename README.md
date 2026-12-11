@@ -7,16 +7,15 @@ and `top` from inside a Self world.
 ## Requirements
 
 - A Self world with ui2.
-- `python3` on the `PATH`, for `ptybroker.py`. The broker gives the shell a real
-  pty and relays it to Self over a loopback TCP socket.
+- A Self VM and world with the process primitives (`os_subprocess`), which
+  start the shell on a pseudo terminal of its own. Nothing else is needed:
+  earlier versions used a Python broker and a loopback socket.
 
 ## Use
 
-Read the module into a world, then tell it where the broker is if this checkout
-is not at the default path:
+Read the module into a world:
 
     'path/to/terminalEmulator.self' _RunScript.
-    terminalEmulator preferences ptyBroker: 'path/to/ptybroker.py'.
 
 Open a terminal from the desktop background menu ("New Unix Terminal"), or with:
 
@@ -48,8 +47,7 @@ Preferences, all in `terminalEmulator preferences`:
 
 | slot | default | meaning |
 |---|---|---|
-| `preferredShellInvocation` | `/usr/bin/env bash -i -` | the command run in the terminal |
-| `ptyBroker` | this checkout's `ptybroker.py` | path to the broker |
+| `preferredShellInvocation` | `/usr/bin/env bash -i -` | the command run in the terminal, handed to `sh -c` |
 | `termType` | `xterm` | the `TERM` given to the shell |
 | `fontName`, `fontSize` | `courier`, 12 | a fixed-width font for the screen |
 | `foreground`, `background` | black, white | the colours of text that sets none |
@@ -89,9 +87,6 @@ Not supported: italic, blink and other lesser text attributes, mouse reporting, 
 characters outside ASCII. The display shows only ASCII, so
 accented letters lose their accents, box drawing becomes `+`, `-` and `|`, and
 anything else becomes `?`; each still fills the right number of cells.
-
-The broker listens on a random loopback port without authentication for the
-moment between starting and Self connecting to it.
 
 ## Tests
 

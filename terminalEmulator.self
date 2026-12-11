@@ -625,12 +625,6 @@ server (assuming one is running).\x7fModuleInfo: Creator: globals terminalEmulat
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'preferences' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         ptyBroker <- '/Users/russellallen/GitHub/TerminalEmulator/ptybroker.py'.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'preferences' -> () From: ( | {
          'Category: preferences\x7fComment: The TERM the shell is given. The emulator covers what xterm and vt100 programs ask for, apart from colour and other text attributes, which are ignored.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          termType <- 'xterm'.
@@ -1909,7 +1903,7 @@ SlotsToOmit: parent prototype.
             |
             c: copy.
             c initializeSize: initialSize.
-            c connection: shellConnection copy openOnShell: preferredShell.
+            c connection: shellConnection copy openOnShell: preferredShell Size: initialSize.
             c publish.
             c startUpdateLoop.
             c).
@@ -3137,8 +3131,7 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
             resetScrollRegion.
             cursorX: cx Y: cy.
             dirty: true.
-            connection write: (255 asCharacter asString), aSize y printString, ' ', aSize x printString, (10 asCharacter asString)
-                       IfFail: [].
+            connection resizeTo: aSize.
             self).
         } | ) 
 
@@ -3320,11 +3313,12 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'session' -> 'parent' -> () From: ( | {
-         'Category: update loop\x7fComment: The shell has gone: say so on the screen and stop reading.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: update loop\x7fComment: The shell has gone: say so on the screen, stop reading and let go of the terminal.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          shellEnded = ( |
             |
             ended: true.
+            connection close.
             leaveAltScreen.
             cx > 0 ifTrue: [renderCarriageReturn. index].
             '[Process completed]' do: [|:c| renderPrintable: c].
@@ -3490,35 +3484,27 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
-         'Category: commands\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         asDaemon: s = ( |
-            | 'daemon ', s).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
          'Category: shell out\x7fComment: True once the shell has exited and everything it wrote has been read.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          atEOF = ( |
             |
-            rawSocket atEOF).
+            subprocess ifNil: [^ true].
+            subprocess terminal atEOF).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
-         'Category: shell out\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         brokerOnShell: preferredShell = ( |
-            |
-            'TERMINALEMULATOR_TERM=', terminalEmulator preferences termType,
-            ' python3 ', terminalEmulator preferences ptyBroker, ' ', port asString, ' 25 80 ', preferredShell).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
-         'ModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: shell out\x7fComment: Close the terminal, which hangs up on the shell, and see the shell out.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          close = ( |
+             p.
             | 
-            rawSocket closeIfFail: false. rawPort: 0. self).
+            p: subprocess.
+            p ifNil: [^ self].
+            subprocess: nil.
+            p terminal closeIfFail: [].
+            p signal: 1 IfFail: [].
+            (message copy receiver: self Selector: 'reap:' With: p) fork.
+            self).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
@@ -3526,14 +3512,7 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
         
          copy = ( |
             | 
-            (clone rawPort: 0) rawSocket: os_file deadCopy).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
-         'Category: support\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         escape: s = ( |
-            | s copy replace: '\'' With: '\\\'').
+            clone subprocess: nil).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
@@ -3543,40 +3522,16 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
-         'Category: shell out\x7fComment: Start the broker and connect to it. The broker exits at once if its port is taken, in which case another port is tried.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: shell out\x7fComment: Start the command on a pseudo terminal of the given size, in columns by rows. It is handed to sh, so it may be anything a shell understands.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         openOnShell: preferredShell = ( |
-             tries <- 0.
+         openOnShell: preferredShell Size: aSize = ( |
             |
-            [rawPort: 0.
-             tries: tries + 1.
-             (0 = (run: brokerOnShell: preferredShell)) || [tries >= 5]] whileFalse.
-            process this sleep: 100.
-            openSocketIfFail: [process this sleep: 1000. openSocketIfFail: [|:e| error: e]].
-            self).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
-         'Category: support\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         openSocketIfFail: blk = ( |
-             a.
-             addrs.
-             s.
-            | 
-            addrs: os hostAddressesForName: '127.0.0.1' IfFail: [|:e| ^ blk value: 'hostAddr: ', e].
-            a: addrs first.
-            "pad 4-byte IPv4 addr to 8: the connectSocket primitive wants >= sizeof(long) and the C reads only the first 4 bytes"
-            a size < 8 ifTrue: [a: a, (byteVector copySize: 8 - a size)].
-            s: os_file socketDomain: os_file socketConstants pf_inet
-                       Type: os_file socketConstants sock_stream
-                       Protocol: 0
-                       IfFail: [|:e| ^ blk value: 'socket: ', e].
-            s connectFamily: os_file socketConstants af_inet
-               Port: port asString
-               Address: a
-               IfFail: [|:e| s closeIfFail: []. ^ blk value: 'connect: ', e].
-            rawSocket: s.
+            subprocess: os_subprocess copyRunning: '/bin/sh'
+                                         Arguments: ('-c' & preferredShell) asVector
+                                       Environment: environment
+                                         Directory: ''
+                                    OnTerminalRows: aSize y
+                                           Columns: aSize x.
             self).
         } | ) 
 
@@ -3587,54 +3542,49 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
-         'Category: support\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         port = ( |
-            | 
-            rawPort = 0 ifTrue: [rawPort: randomPort]. rawPort).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
-         'Category: support\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
-        
-         randomPort = ( |
-            | 
-            random integerBetween: 10000 And: 40000).
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
-         'Category: internal state\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (0)'
-        
-         rawPort <- 0.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
-         'Category: internal state\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (os_file deadCopy)'
-        
-         rawSocket <- os_file deadCopy.
-        } | ) 
-
- bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
          'Category: shell out\x7fComment: Read what is waiting, or wait for something to arrive. Returns the empty string at end of file.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          readIfFail: blk = ( |
             |
-            rawSocket readMin: 0 Max: 8192 IfFail: blk).
+            subprocess ifNil: [^ blk value: 'closed'].
+            subprocess terminal readMin: 0 Max: 8192 IfFail: blk).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
-         'Category: shell out\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: shell out\x7fComment: What to change in the environment the shell gets. LINES and COLUMNS from whatever launched Self would override the size of the terminal.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         run: s = ( |
-            | 
-            os command: s).
+         environment = ( |
+            |
+            (('TERM=', terminalEmulator preferences termType) & 'LINES' & 'COLUMNS') asVector).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
-         'Category: shell out\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+         'Category: shell out\x7fComment: Wait for a shell which has been hung up on to go, so that the system can forget it. One that will not go is killed.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         runBackground: s = ( |
-            | os command: s,  ' &'. self).
+         reap: p = ( |
+            |
+            100 do: [
+              p isRunning ifFalse: [^ self].
+              process this sleep: 20].
+            p signal: 9 IfFail: [].
+            p wait.
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
+         'Category: shell out\x7fComment: Tell the shell the terminal is now this size, in columns by rows.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         resizeTo: aSize = ( |
+            |
+            subprocess ifNil: [^ self].
+            subprocess terminal terminalRows: aSize y Columns: aSize x IfFail: [].
+            self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
+         'Category: internal state\x7fComment: The os_subprocess running the shell, or nil.\x7fModuleInfo: Module: terminalEmulator InitialContents: InitializeToExpression: (nil)'
+        
+         subprocess.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'shellConnection' -> () From: ( | {
@@ -3642,7 +3592,8 @@ NUL is ignored\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSl
         
          write: s IfFail: blk = ( |
             | 
-            rawSocket write: s IfFail: blk).
+            subprocess ifNil: [^ blk value: 'closed'].
+            subprocess terminal write: s IfFail: blk).
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> () From: ( | {
@@ -3995,6 +3946,19 @@ SlotsToOmit: parent prototype.
         } | ) 
 
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> 'mockConn' -> () From: ( | {
+         'Category: mocking\x7fComment: The last size I was told of, or nil.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         resized.
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> 'mockConn' -> () From: ( | {
+         'Category: mocking\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
+        
+         resizeTo: aSize = ( |
+            | resized: aSize. self).
+        } | ) 
+
+ bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> 'mockConn' -> () From: ( | {
          'Category: mocking\x7fComment: What the next read will return.\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
          toRead <- ''.
@@ -4111,7 +4075,7 @@ SlotsToOmit: parent prototype.
             testLineFeed. testTab. testBackspace. testAutowrap. testBell.
             testEraseInLine. testEraseInDisplay.
             testCursorUpDown. testDECPrivateModeNoGarbage. testInsertEscape. testInsertEnter.
-            testDeleteCharacters. testBrokerCommand. testResize. testResizeEdges. testViewString.
+            testDeleteCharacters. testShellEnvironment. testResize. testResizeEdges. testViewString.
             testHorizontalVerticalPosition. testDeferredWrap.
             testSplitSequences. testIgnoredSequences.
             testCursorClamping. testEraseAtMargin. testResizeRows.
@@ -4272,13 +4236,12 @@ SlotsToOmit: parent prototype.
  bootstrap addSlotsTo: bootstrap stub -> 'globals' -> 'terminalEmulator' -> 'tests' -> () From: ( | {
          'Category: tests\x7fModuleInfo: Module: terminalEmulator InitialContents: FollowSlot'
         
-         testBrokerCommand = ( |
-             cmd.
+         testShellEnvironment = ( |
+             env.
             |
-            cmd: terminalEmulator shellConnection copy brokerOnShell: 'SHELL'.
-            check: (cmd includesSubstring: 'ptybroker.py') Named: 'launch uses the python pty broker'.
-            check: (cmd includesSubstring: '25 80 SHELL') Named: 'broker command passes initial size and shell'.
-            check: (cmd includesSubstring: 'TERMINALEMULATOR_TERM=', terminalEmulator preferences termType) Named: 'broker command passes the terminal type'.
+            env: terminalEmulator shellConnection copy environment.
+            check: (env includes: 'TERM=', terminalEmulator preferences termType) Named: 'launch passes the terminal type'.
+            check: (env includes: 'LINES') && [env includes: 'COLUMNS'] Named: 'launch drops any size in the environment'.
             self).
         } | ) 
 
@@ -4742,8 +4705,7 @@ SlotsToOmit: parent prototype.
             s rawContents size: 80 @ 25.
             s resize: 100 @ 30.
             check: s rawContents width Is: 100 Named: 'resize: sets buffer width'.
-            check: ((s connection recorded at: 0) asByte) Is: 255 Named: 'resize: sends 0xFF marker'.
-            check: (s connection recorded includesSubstring: '30 100') Named: 'resize: sends rows then cols'.
+            check: s connection resized Is: 100 @ 30 Named: 'resize: tells the shell the new size'.
             self).
         } | ) 
 
@@ -4843,7 +4805,7 @@ SlotsToOmit: parent prototype.
             check: (m gridFor: m naturalSize) Is: 80 @ 25 Named: 'morph: pixel size maps back to the grid'.
             m gridSize: 100 @ 30.
             check: m session rawContents width Is: 100 Named: 'morph: resizing resizes the session'.
-            check: (m session connection recorded includesSubstring: '30 100') Named: 'morph: resizing tells the shell'.
+            check: m session connection resized Is: 100 @ 30 Named: 'morph: resizing tells the shell'.
             check: m bounds size Is: m naturalSize Named: 'morph: resizing changes my size to match'.
             check: m shown rows size Is: 30 Named: 'morph: the resized screen is shown at once'.
             m: newScreenMorph.
